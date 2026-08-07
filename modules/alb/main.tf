@@ -14,6 +14,8 @@ locals {
 resource "aws_s3_bucket" "access_logs" {
   #checkov:skip=CKV_AWS_145: ELB access-log delivery supports only SSE-S3, not customer-managed KMS keys
   #checkov:skip=CKV_AWS_18: this IS the access-log bucket; logging it into itself would recurse
+  #checkov:skip=CKV_AWS_144: cross-region replication of edge access logs adds cost, not control
+  #checkov:skip=CKV2_AWS_62: no event consumers exist; a notification without a subscriber is not a control
   bucket = "${var.name_prefix}-alb-logs-${local.account_id}"
 
   tags = merge(var.tags, { Name = "${var.name_prefix}-alb-logs" })
@@ -34,6 +36,14 @@ resource "aws_s3_bucket_public_access_block" "access_logs" {
   block_public_policy     = true
   ignore_public_acls      = true
   restrict_public_buckets = true
+}
+
+resource "aws_s3_bucket_versioning" "access_logs" {
+  bucket = aws_s3_bucket.access_logs.id
+
+  versioning_configuration {
+    status = "Enabled"
+  }
 }
 
 resource "aws_s3_bucket_server_side_encryption_configuration" "access_logs" {
@@ -111,6 +121,7 @@ resource "aws_s3_bucket_policy" "access_logs" {
 # ---------------------------------------------------------------------------
 
 resource "aws_security_group" "alb" {
+  #checkov:skip=CKV_AWS_260: port 80 is answered exclusively with a 301 to HTTPS (see the http_redirect listener); closing it strands plain-http clients with a timeout instead of an upgrade
   name        = "${var.name_prefix}-alb"
   description = "Public TLS edge for ${var.name_prefix}"
   vpc_id      = var.vpc_id
@@ -143,6 +154,7 @@ resource "aws_security_group" "alb" {
 }
 
 resource "aws_lb" "this" {
+  #checkov:skip=CKV2_AWS_76: WAF is an explicit cost flag (enable_waf); when on, KnownBadInputs includes the Log4j AMR protections
   name               = "${var.name_prefix}-alb"
   load_balancer_type = "application"
   internal           = false
@@ -222,6 +234,7 @@ resource "aws_lb_listener" "https" {
 # ---------------------------------------------------------------------------
 
 resource "aws_wafv2_web_acl" "this" {
+  #checkov:skip=CKV2_AWS_31: a logging configuration IS attached (aws_wafv2_web_acl_logging_configuration below); checkov's graph check cannot link count-indexed pairs
   count = var.enable_waf ? 1 : 0
 
   name  = "${var.name_prefix}-alb"
@@ -289,4 +302,23 @@ resource "aws_wafv2_web_acl_association" "this" {
 
   resource_arn = aws_lb.this.arn
   web_acl_arn  = aws_wafv2_web_acl.this[0].arn
+}
+
+# WAF decisions are 164.312(b) audit evidence too. The name prefix is a WAFv2
+# requirement for CloudWatch destinations.
+resource "aws_cloudwatch_log_group" "waf" {
+  count = var.enable_waf ? 1 : 0
+
+  name              = "aws-waf-logs-${var.name_prefix}"
+  retention_in_days = var.waf_log_retention_days
+  kms_key_id        = var.waf_logs_kms_key_arn
+
+  tags = var.tags
+}
+
+resource "aws_wafv2_web_acl_logging_configuration" "this" {
+  count = var.enable_waf ? 1 : 0
+
+  resource_arn            = aws_wafv2_web_acl.this[0].arn
+  log_destination_configs = [aws_cloudwatch_log_group.waf[0].arn]
 }

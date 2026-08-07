@@ -31,6 +31,66 @@ module "documents" {
 ```
 
 <!-- BEGIN_TF_DOCS -->
+## Requirements
+
+| Name | Version |
+|------|---------|
+| terraform | >= 1.9 |
+| aws | ~> 6.0 |
+
+## Providers
+
+| Name | Version |
+|------|---------|
+| aws | 6.58.0 |
+
+## Resources
+
+| Name | Type |
+|------|------|
+| [aws_s3_bucket.access_logs](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/s3_bucket) | resource |
+| [aws_s3_bucket.this](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/s3_bucket) | resource |
+| [aws_s3_bucket_lifecycle_configuration.access_logs](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/s3_bucket_lifecycle_configuration) | resource |
+| [aws_s3_bucket_lifecycle_configuration.this](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/s3_bucket_lifecycle_configuration) | resource |
+| [aws_s3_bucket_logging.this](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/s3_bucket_logging) | resource |
+| [aws_s3_bucket_object_lock_configuration.this](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/s3_bucket_object_lock_configuration) | resource |
+| [aws_s3_bucket_ownership_controls.access_logs](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/s3_bucket_ownership_controls) | resource |
+| [aws_s3_bucket_ownership_controls.this](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/s3_bucket_ownership_controls) | resource |
+| [aws_s3_bucket_policy.access_logs](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/s3_bucket_policy) | resource |
+| [aws_s3_bucket_policy.this](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/s3_bucket_policy) | resource |
+| [aws_s3_bucket_public_access_block.access_logs](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/s3_bucket_public_access_block) | resource |
+| [aws_s3_bucket_public_access_block.this](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/s3_bucket_public_access_block) | resource |
+| [aws_s3_bucket_server_side_encryption_configuration.access_logs](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/s3_bucket_server_side_encryption_configuration) | resource |
+| [aws_s3_bucket_server_side_encryption_configuration.this](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/s3_bucket_server_side_encryption_configuration) | resource |
+| [aws_s3_bucket_versioning.access_logs](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/s3_bucket_versioning) | resource |
+| [aws_s3_bucket_versioning.this](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/s3_bucket_versioning) | resource |
+| [aws_caller_identity.current](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/data-sources/caller_identity) | data source |
+| [aws_iam_policy_document.access_logs](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/data-sources/iam_policy_document) | data source |
+| [aws_iam_policy_document.this](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/data-sources/iam_policy_document) | data source |
+
+## Inputs
+
+| Name | Description | Type | Default | Required |
+|------|-------------|------|---------|:--------:|
+| kms\_key\_arn | ARN of the data-purpose CMK (from the kms block). Objects encrypted with anything else are rejected by bucket policy. | `string` | n/a | yes |
+| name\_prefix | Prefix for all resource names. The PHI bucket is named <name\_prefix>-<bucket\_purpose>-<account\_id>. | `string` | n/a | yes |
+| access\_logs\_expiration\_days | Days before server-access-log objects expire. Defaults to six years — the documentation-retention convention (see docs/hipaa-principles.md §3). | `number` | `2192` | no |
+| bucket\_purpose | Short slug describing what lives in the bucket (e.g. "documents", "intake"). Keep PHI out of the name itself — bucket names are public metadata (DNS, TLS certificates). | `string` | `"phi"` | no |
+| noncurrent\_version\_expiration\_days | Days to retain noncurrent object versions before expiry. | `number` | `90` | no |
+| object\_lock\_enabled | Enable S3 Object Lock (governance mode default retention). WORM protection for records that must be immutable — e.g. designated record sets under legal hold. Only settable at bucket creation. | `bool` | `false` | no |
+| object\_lock\_retention\_days | Default Object Lock retention period (governance mode), when object\_lock\_enabled = true. | `number` | `2192` | no |
+| tags | Tags merged into every taggable resource. | `map(string)` | `{}` | no |
+| transition\_to\_ia\_days | Days before current objects transition to STANDARD\_IA storage. Set 0 to disable the transition. | `number` | `90` | no |
+| versioning\_enabled | Keep noncurrent object versions (164.312(c)(1) integrity — recover from improper alteration or deletion). Exposed only because versioning plus high object churn has real cost; disabling it moves the integrity burden to your documented backup strategy. | `bool` | `true` | no |
+
+## Outputs
+
+| Name | Description |
+|------|-------------|
+| access\_logs\_bucket\_id | Name of the server-access-log bucket. |
+| bucket\_arn | ARN of the PHI bucket — scope your application role's s3:GetObject/PutObject to this. |
+| bucket\_domain\_name | Regional domain name of the PHI bucket. |
+| bucket\_id | Name of the PHI bucket. |
 <!-- END_TF_DOCS -->
 
 ## HIPAA control mapping

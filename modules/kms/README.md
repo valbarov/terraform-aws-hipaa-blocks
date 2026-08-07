@@ -35,6 +35,47 @@ or once per workload if your organization prefers per-app key isolation — both
 compliant; the trade-off is governance overhead versus blast-radius.
 
 <!-- BEGIN_TF_DOCS -->
+## Requirements
+
+| Name | Version |
+|------|---------|
+| terraform | >= 1.9 |
+| aws | ~> 6.0 |
+
+## Providers
+
+| Name | Version |
+|------|---------|
+| aws | 6.58.0 |
+
+## Resources
+
+| Name | Type |
+|------|------|
+| [aws_kms_alias.this](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/kms_alias) | resource |
+| [aws_kms_key.this](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/kms_key) | resource |
+| [aws_caller_identity.current](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/data-sources/caller_identity) | data source |
+| [aws_iam_policy_document.key](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/data-sources/iam_policy_document) | data source |
+| [aws_partition.current](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/data-sources/partition) | data source |
+| [aws_region.current](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/data-sources/region) | data source |
+
+## Inputs
+
+| Name | Description | Type | Default | Required |
+|------|-------------|------|---------|:--------:|
+| name\_prefix | Prefix for all resource names and key aliases. | `string` | n/a | yes |
+| deletion\_window\_in\_days | Waiting period before a scheduled key deletion becomes final. The 30-day maximum is the default because deleting a key that ever encrypted PHI destroys the data with it. | `number` | `30` | no |
+| key\_admin\_arns | IAM principal ARNs granted key administration (policy, rotation, deletion) but NOT cryptographic use. Separating administration from use means no single identity can both reconfigure and read; leave empty to manage administration purely via IAM on the account root statement. | `list(string)` | `[]` | no |
+| key\_purposes | Purposes to create one customer-managed key for. Purpose-scoping is a policy boundary: revoking an identity's access to the 'data' key cannot accidentally break log delivery, and vice versa. | `set(string)` | <pre>[<br/>  "data",<br/>  "logs",<br/>  "backup"<br/>]</pre> | no |
+| tags | Tags merged into every taggable resource. | `map(string)` | `{}` | no |
+
+## Outputs
+
+| Name | Description |
+|------|-------------|
+| alias\_names | Map of purpose => key alias name. |
+| key\_arns | Map of purpose => key ARN. Wire these into every block that encrypts: data stores take key\_arns["data"], log-emitting blocks take key\_arns["logs"], the backup block takes key\_arns["backup"]. |
+| key\_ids | Map of purpose => key ID. |
 <!-- END_TF_DOCS -->
 
 ## HIPAA control mapping

@@ -45,6 +45,7 @@ resource "aws_iam_role" "execution" {
 }
 
 data "aws_iam_policy_document" "execution" {
+  #checkov:skip=CKV_AWS_356: ECR pull actions scope poorly across accounts and GetAuthorizationToken is account-wide by API design; logs/secrets statements below are tightly scoped
   statement {
     sid = "PullImage"
     actions = [
@@ -165,6 +166,7 @@ resource "aws_ecs_task_definition" "this" {
 }
 
 resource "aws_security_group" "service" {
+  #checkov:skip=CKV_AWS_382: app egress needs (third-party APIs, package mirrors) are unknowable here; the network block's tier routing and endpoints constrain the actual paths, and workers can run NAT-less
   name        = "${var.name_prefix}-app"
   description = "Service SG for ${var.name_prefix} - inbound only from the designated edge SG, if any"
   vpc_id      = var.vpc_id

@@ -20,6 +20,9 @@ locals {
 # ---------------------------------------------------------------------------
 
 resource "aws_s3_bucket" "audit" {
+  #checkov:skip=CKV_AWS_18: this IS the audit destination; access-logging it into itself (or a third bucket, recursively) adds no control — object-level audit comes via CloudTrail
+  #checkov:skip=CKV_AWS_144: cross-region replication of the trail is a multi-account/organization pattern; log-file validation covers integrity here
+  #checkov:skip=CKV2_AWS_62: no event consumers exist; a notification without a subscriber is not a control
   bucket = "${var.name_prefix}-audit-${local.account_id}"
 
   tags = merge(var.tags, { Name = "${var.name_prefix}-audit" })
@@ -202,6 +205,8 @@ resource "aws_s3_bucket_policy" "audit" {
 # ---------------------------------------------------------------------------
 
 resource "aws_cloudtrail" "this" {
+  #checkov:skip=CKV2_AWS_10: CloudWatch Logs delivery + metric alarms ship together in the v0.2 observability block; S3 delivery with validation is the durable trail
+  #checkov:skip=CKV_AWS_252: SNS notification wiring belongs to the v0.2 observability block alongside the alarms that would consume it
   name                          = local.trail_name
   s3_bucket_name                = aws_s3_bucket.audit.id
   kms_key_id                    = var.logs_kms_key_arn
@@ -362,6 +367,7 @@ resource "aws_config_config_rule" "hipaa" {
 # ---------------------------------------------------------------------------
 
 resource "aws_guardduty_detector" "this" {
+  #checkov:skip=CKV2_AWS_3: the detector IS enabled; org-wide delegated-admin enablement is an AWS Organizations concern outside a single-account block
   count = var.enable_guardduty ? 1 : 0
 
   enable                       = true

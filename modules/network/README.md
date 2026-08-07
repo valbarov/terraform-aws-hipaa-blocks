@@ -31,6 +31,78 @@ Wire `private_subnet_ids` into `ecs-app`, `data_subnet_ids` into `rds-postgres`,
 `public_subnet_ids` into `alb`.
 
 <!-- BEGIN_TF_DOCS -->
+## Requirements
+
+| Name | Version |
+|------|---------|
+| terraform | >= 1.9 |
+| aws | ~> 6.0 |
+
+## Providers
+
+| Name | Version |
+|------|---------|
+| aws | 6.58.0 |
+
+## Resources
+
+| Name | Type |
+|------|------|
+| [aws_cloudwatch_log_group.flow_logs](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/cloudwatch_log_group) | resource |
+| [aws_default_security_group.this](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/default_security_group) | resource |
+| [aws_eip.nat](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/eip) | resource |
+| [aws_flow_log.this](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/flow_log) | resource |
+| [aws_iam_role.flow_logs](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/iam_role) | resource |
+| [aws_iam_role_policy.flow_logs](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/iam_role_policy) | resource |
+| [aws_internet_gateway.this](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/internet_gateway) | resource |
+| [aws_nat_gateway.this](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/nat_gateway) | resource |
+| [aws_route.private_nat](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/route) | resource |
+| [aws_route.public_internet](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/route) | resource |
+| [aws_route_table.data](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/route_table) | resource |
+| [aws_route_table.private](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/route_table) | resource |
+| [aws_route_table.public](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/route_table) | resource |
+| [aws_route_table_association.data](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/route_table_association) | resource |
+| [aws_route_table_association.private](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/route_table_association) | resource |
+| [aws_route_table_association.public](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/route_table_association) | resource |
+| [aws_security_group.vpc_endpoints](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/security_group) | resource |
+| [aws_subnet.data](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/subnet) | resource |
+| [aws_subnet.private](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/subnet) | resource |
+| [aws_subnet.public](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/subnet) | resource |
+| [aws_vpc.this](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/vpc) | resource |
+| [aws_vpc_endpoint.interface](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/vpc_endpoint) | resource |
+| [aws_vpc_endpoint.s3_gateway](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/vpc_endpoint) | resource |
+| [aws_availability_zones.available](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/data-sources/availability_zones) | data source |
+| [aws_caller_identity.current](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/data-sources/caller_identity) | data source |
+| [aws_iam_policy_document.flow_logs](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/data-sources/iam_policy_document) | data source |
+| [aws_iam_policy_document.flow_logs_assume](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/data-sources/iam_policy_document) | data source |
+| [aws_region.current](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/data-sources/region) | data source |
+
+## Inputs
+
+| Name | Description | Type | Default | Required |
+|------|-------------|------|---------|:--------:|
+| flow\_logs\_kms\_key\_arn | ARN of the logs-purpose CMK (from the kms block) encrypting the flow-log group. | `string` | n/a | yes |
+| name\_prefix | Prefix for all resource names. | `string` | n/a | yes |
+| az\_count | Number of availability zones to span. The floor of 2 exists because a single-AZ deployment cannot honor the 164.308(a)(7)(ii)(B) disaster recovery expectation for infrastructure that is trivially multi-AZ-able. | `number` | `2` | no |
+| enable\_nat\_gateway | Provision NAT for private-subnet egress. Disable only for fully endpoint-served workloads with no internet egress at all — which is also the strongest posture. | `bool` | `true` | no |
+| interface\_endpoints | AWS services to reach via private interface endpoints instead of public endpoints over NAT. The default set covers what the other blocks need; add e.g. "sqs" or "events" as your app requires. | `set(string)` | <pre>[<br/>  "ecr.api",<br/>  "ecr.dkr",<br/>  "logs",<br/>  "secretsmanager",<br/>  "kms",<br/>  "ssm"<br/>]</pre> | no |
+| log\_retention\_days | Retention for VPC flow logs. Defaults to six years — the documentation-retention convention, not a literal HIPAA log mandate (see docs/hipaa-principles.md §3). | `number` | `2192` | no |
+| nat\_gateway\_per\_az | One NAT gateway per AZ (higher availability) instead of a single shared one (lower cost). Egress availability is an operational choice, not a compliance one. | `bool` | `false` | no |
+| tags | Tags merged into every taggable resource. | `map(string)` | `{}` | no |
+| vpc\_cidr | CIDR block for the VPC. Must be at least a /20 so the three subnet tiers can be carved. | `string` | `"10.0.0.0/16"` | no |
+
+## Outputs
+
+| Name | Description |
+|------|-------------|
+| availability\_zones | Availability zones the tiers span. |
+| data\_subnet\_ids | Data-tier subnet IDs — databases live here; no route to the internet in either direction. |
+| nat\_public\_ips | Public IPs of the NAT gateways (empty when NAT is disabled) — for allowlisting with third parties. |
+| private\_subnet\_ids | Private-tier subnet IDs — compute lives here (outbound-only internet via NAT). |
+| public\_subnet\_ids | Public-tier subnet IDs — load balancers and NAT only. |
+| vpc\_cidr | CIDR block of the VPC. |
+| vpc\_endpoint\_sg\_id | Security group attached to the interface endpoints. |
+| vpc\_id | ID of the VPC. |
 <!-- END_TF_DOCS -->
 
 ## HIPAA control mapping

@@ -46,6 +46,23 @@ variable "enable_waf" {
   default     = false
 }
 
+variable "waf_logs_kms_key_arn" {
+  description = "ARN of the logs-purpose CMK encrypting the WAF log group (used only when enable_waf = true). Null leaves the group CloudWatch-default encrypted."
+  type        = string
+  default     = null
+}
+
+variable "waf_log_retention_days" {
+  description = "Retention for WAF logs (used only when enable_waf = true). Defaults to six years — the documentation-retention convention (see docs/hipaa-principles.md §3)."
+  type        = number
+  default     = 2192
+
+  validation {
+    condition     = contains([365, 400, 545, 731, 1096, 1827, 2192, 2557, 2922, 3288, 3653], var.waf_log_retention_days)
+    error_message = "WAF logs are 164.312(b) audit evidence; retention below one year is not defensible, and CloudWatch only accepts specific values. Use one of: 365, 400, 545, 731, 1096, 1827, 2192, 2557, 2922, 3288, 3653."
+  }
+}
+
 variable "enable_deletion_protection" {
   description = "Protect the ALB from deletion. Default true: deleting the edge of a PHI service should take two steps. Set false for disposable environments."
   type        = bool

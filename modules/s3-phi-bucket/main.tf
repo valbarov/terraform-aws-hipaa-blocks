@@ -15,6 +15,8 @@ locals {
 resource "aws_s3_bucket" "access_logs" {
   #checkov:skip=CKV_AWS_145: S3 server access log delivery does not support SSE-KMS CMKs; AES256 is the documented pattern for log-target buckets
   #checkov:skip=CKV_AWS_18: this IS the access-log bucket; logging it into itself would recurse
+  #checkov:skip=CKV_AWS_144: cross-region replication of access logs adds cost, not control
+  #checkov:skip=CKV2_AWS_62: no event consumers exist; a notification without a subscriber is not a control
   bucket = "${local.bucket_name}-access-logs"
 
   tags = merge(var.tags, { Name = "${local.bucket_name}-access-logs" })
@@ -35,6 +37,14 @@ resource "aws_s3_bucket_public_access_block" "access_logs" {
   block_public_policy     = true
   ignore_public_acls      = true
   restrict_public_buckets = true
+}
+
+resource "aws_s3_bucket_versioning" "access_logs" {
+  bucket = aws_s3_bucket.access_logs.id
+
+  versioning_configuration {
+    status = "Enabled"
+  }
 }
 
 resource "aws_s3_bucket_server_side_encryption_configuration" "access_logs" {
@@ -118,6 +128,8 @@ resource "aws_s3_bucket_policy" "access_logs" {
 # ---------------------------------------------------------------------------
 
 resource "aws_s3_bucket" "this" {
+  #checkov:skip=CKV_AWS_144: cross-region PHI replication is a deliberate risk-analysis decision (data residency, second-region BAA scope) — planned as an opt-in in the roadmap, not a silent default
+  #checkov:skip=CKV2_AWS_62: event wiring belongs to the consumer's pipeline (Shape B/C); a notification without a subscriber is not a control
   bucket = local.bucket_name
 
   object_lock_enabled = var.object_lock_enabled

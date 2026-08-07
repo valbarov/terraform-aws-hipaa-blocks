@@ -26,6 +26,53 @@ module "backup" {
 ```
 
 <!-- BEGIN_TF_DOCS -->
+## Requirements
+
+| Name | Version |
+|------|---------|
+| terraform | >= 1.9 |
+| aws | ~> 6.0 |
+
+## Providers
+
+| Name | Version |
+|------|---------|
+| aws | 6.58.0 |
+
+## Resources
+
+| Name | Type |
+|------|------|
+| [aws_backup_plan.this](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/backup_plan) | resource |
+| [aws_backup_selection.by_tag](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/backup_selection) | resource |
+| [aws_backup_vault.this](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/backup_vault) | resource |
+| [aws_backup_vault_lock_configuration.this](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/backup_vault_lock_configuration) | resource |
+| [aws_iam_role.backup](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/iam_role) | resource |
+| [aws_iam_role_policy_attachment.backup](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/iam_role_policy_attachment) | resource |
+| [aws_iam_role_policy_attachment.restore](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/iam_role_policy_attachment) | resource |
+| [aws_iam_policy_document.backup_assume](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/data-sources/iam_policy_document) | data source |
+
+## Inputs
+
+| Name | Description | Type | Default | Required |
+|------|-------------|------|---------|:--------:|
+| kms\_key\_arn | ARN of the backup-purpose CMK (from the kms block) encrypting the vault. A separate backup key means a compromised data-key grant cannot also read recovery points. | `string` | n/a | yes |
+| name\_prefix | Prefix for all resource names. | `string` | n/a | yes |
+| cross\_region\_destination\_vault\_arn | ARN of a vault in another region to copy recovery points to (164.308(a)(7)(ii)(B) disaster recovery across regions). Null disables the copy. | `string` | `null` | no |
+| daily\_retention\_days | Days to keep daily recovery points. | `number` | `35` | no |
+| enable\_vault\_lock | Enable Backup Vault Lock in governance mode: recovery points cannot be deleted before their retention expires, even by administrators. Strong ransomware/insider posture; make sure retention values are right first — locked mistakes are expensive. | `bool` | `false` | no |
+| selection\_tag | Resources carrying this tag key=value are backed up. The rds-postgres and s3-phi-bucket blocks tag themselves backup=true, so they are selected with the defaults. | <pre>object({<br/>    key   = string<br/>    value = string<br/>  })</pre> | <pre>{<br/>  "key": "backup",<br/>  "value": "true"<br/>}</pre> | no |
+| tags | Tags merged into every taggable resource. | `map(string)` | `{}` | no |
+| weekly\_retention\_days | Days to keep weekly recovery points. | `number` | `365` | no |
+
+## Outputs
+
+| Name | Description |
+|------|-------------|
+| backup\_role\_arn | ARN of the IAM role AWS Backup assumes. |
+| plan\_id | ID of the backup plan. |
+| vault\_arn | ARN of the backup vault — also usable as another region's cross\_region\_destination\_vault\_arn. |
+| vault\_name | Name of the backup vault. |
 <!-- END_TF_DOCS -->
 
 ## HIPAA control mapping

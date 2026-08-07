@@ -55,6 +55,29 @@ resource "aws_db_parameter_group" "this" {
   tags = var.tags
 }
 
+data "aws_iam_policy_document" "monitoring_assume" {
+  statement {
+    actions = ["sts:AssumeRole"]
+
+    principals {
+      type        = "Service"
+      identifiers = ["monitoring.rds.amazonaws.com"]
+    }
+  }
+}
+
+resource "aws_iam_role" "monitoring" {
+  name               = "${var.name_prefix}-db-monitoring"
+  assume_role_policy = data.aws_iam_policy_document.monitoring_assume.json
+
+  tags = var.tags
+}
+
+resource "aws_iam_role_policy_attachment" "monitoring" {
+  role       = aws_iam_role.monitoring.name
+  policy_arn = "arn:aws:iam::aws:policy/service-role/AmazonRDSEnhancedMonitoringRole"
+}
+
 # The exported log group is created ahead of the instance so retention and
 # encryption apply from the first log line, not from a later adoption.
 resource "aws_cloudwatch_log_group" "postgresql" {
@@ -66,6 +89,7 @@ resource "aws_cloudwatch_log_group" "postgresql" {
 }
 
 resource "aws_db_instance" "this" {
+  #checkov:skip=CKV_AWS_161: IAM DB auth is an opt-in variable; the baseline is a managed rotated secret plus forced TLS, and IAM auth requires app-side token support
   identifier = "${var.name_prefix}-db"
 
   engine         = "postgres"
@@ -105,6 +129,9 @@ resource "aws_db_instance" "this" {
   performance_insights_enabled          = true
   performance_insights_kms_key_id       = var.kms_key_arn
   performance_insights_retention_period = 7
+
+  monitoring_interval = 60
+  monitoring_role_arn = aws_iam_role.monitoring.arn
 
   iam_database_authentication_enabled = var.iam_database_authentication
   auto_minor_version_upgrade          = true # not a variable: unpatched engines are 164.308(a)(5) findings

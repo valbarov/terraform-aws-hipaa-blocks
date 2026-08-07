@@ -48,7 +48,9 @@ module "alb" {
   public_subnet_ids = module.network.public_subnet_ids
   certificate_arn   = var.certificate_arn
   target_port       = var.container_port
-  enable_waf        = true # internet-facing PHI API: managed WAF rules on
+
+  enable_waf           = true # internet-facing PHI API: managed WAF rules on
+  waf_logs_kms_key_arn = module.kms.key_arns["logs"]
 
   tags = var.tags
 }

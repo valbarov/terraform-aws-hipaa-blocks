@@ -42,6 +42,70 @@ module "app" {
 ```
 
 <!-- BEGIN_TF_DOCS -->
+## Requirements
+
+| Name | Version |
+|------|---------|
+| terraform | >= 1.9 |
+| aws | ~> 6.0 |
+
+## Providers
+
+| Name | Version |
+|------|---------|
+| aws | 6.58.0 |
+
+## Resources
+
+| Name | Type |
+|------|------|
+| [aws_cloudwatch_log_group.app](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/cloudwatch_log_group) | resource |
+| [aws_ecs_cluster.this](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/ecs_cluster) | resource |
+| [aws_ecs_service.this](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/ecs_service) | resource |
+| [aws_ecs_task_definition.this](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/ecs_task_definition) | resource |
+| [aws_iam_role.execution](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/iam_role) | resource |
+| [aws_iam_role.task](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/iam_role) | resource |
+| [aws_iam_role_policy.execution](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/iam_role_policy) | resource |
+| [aws_security_group.service](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/security_group) | resource |
+| [aws_vpc_security_group_ingress_rule.edge](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/vpc_security_group_ingress_rule) | resource |
+| [aws_iam_policy_document.execution](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/data-sources/iam_policy_document) | data source |
+| [aws_iam_policy_document.tasks_assume](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/data-sources/iam_policy_document) | data source |
+| [aws_region.current](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/data-sources/region) | data source |
+
+## Inputs
+
+| Name | Description | Type | Default | Required |
+|------|-------------|------|---------|:--------:|
+| container\_image | Container image URI (ECR recommended — the network block's ecr.* endpoints keep pulls private). | `string` | n/a | yes |
+| logs\_kms\_key\_arn | ARN of the logs-purpose CMK (from the kms block) encrypting the container log group. | `string` | n/a | yes |
+| name\_prefix | Prefix for all resource names. | `string` | n/a | yes |
+| private\_subnet\_ids | Private-tier subnet IDs (from the network block). Tasks get no public IP — that is not a variable. | `list(string)` | n/a | yes |
+| vpc\_id | VPC to place the service in (from the network block). | `string` | n/a | yes |
+| container\_port | Port the application listens on. | `number` | `8080` | no |
+| cpu | Task CPU units (Fargate sizes: 256, 512, 1024, ...). | `number` | `512` | no |
+| desired\_count | Number of task replicas. The floor of 2 keeps the service alive through single-AZ impairment and deployments. | `number` | `2` | no |
+| enable\_execute\_command | Allow `aws ecs execute-command` shells into tasks. Off by default: an interactive shell in a PHI-handling container is an access event your 164.312(b) audit story must cover — if you enable it, capture session logs and say who may use it. | `bool` | `false` | no |
+| environment | Plain environment variables (name => value). NEVER put secrets here — env vars appear in DescribeTaskDefinition output and console; use `secrets` instead. | `map(string)` | `{}` | no |
+| ingress\_security\_group\_id | Security group allowed to reach container\_port (the alb block's SG). Null for workers, which accept no inbound traffic at all. | `string` | `null` | no |
+| log\_retention\_days | Retention for container logs. Defaults to six years — the documentation-retention convention (see docs/hipaa-principles.md §3). | `number` | `2192` | no |
+| memory | Task memory in MiB (must pair with a valid Fargate CPU size). | `number` | `1024` | no |
+| read\_only\_root\_filesystem | Mount the container root filesystem read-only. Strong hardening default; disable only if the app must write outside a mounted volume, and prefer fixing the app. | `bool` | `true` | no |
+| secrets | Secret environment variables (name => Secrets Manager secret ARN). Injected by ECS at start; values never appear in the task definition, state, or console. Wire rds-postgres's master\_user\_secret\_arn here. | `map(string)` | `{}` | no |
+| secrets\_kms\_key\_arn | ARN of the CMK encrypting the referenced secrets (the data key, for RDS-managed secrets), so the execution role can decrypt them. Required when `secrets` is non-empty. | `string` | `null` | no |
+| tags | Tags merged into every taggable resource. | `map(string)` | `{}` | no |
+| target\_group\_arn | ALB target group to register tasks with (from the alb block). Null for services without an edge (workers). | `string` | `null` | no |
+
+## Outputs
+
+| Name | Description |
+|------|-------------|
+| cluster\_arn | ARN of the ECS cluster. |
+| cluster\_name | Name of the ECS cluster. |
+| log\_group\_name | Container log group name. |
+| service\_name | Name of the ECS service. |
+| service\_security\_group\_id | Security group of the tasks — wire into rds-postgres's allowed\_security\_group\_ids. |
+| task\_role\_arn | ARN of the application task role. |
+| task\_role\_name | Name of the application task role — attach your app's least-privilege policies to it in your root module. |
 <!-- END_TF_DOCS -->
 
 ## HIPAA control mapping

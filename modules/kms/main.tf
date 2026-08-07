@@ -9,6 +9,9 @@ locals {
 }
 
 data "aws_iam_policy_document" "key" {
+  #checkov:skip=CKV_AWS_109: KMS key policies attach to the key itself; Resource "*" means "this key" and is the required form
+  #checkov:skip=CKV_AWS_111: same — a key policy cannot name the key it creates; "*" is self-referential by design
+  #checkov:skip=CKV_AWS_356: same self-referential key-policy form; principals and conditions carry the constraints
   for_each = var.key_purposes
 
   # Root account retains full control so the key can never become unmanageable,
