@@ -1,0 +1,30 @@
+# Terraform
+**/.terraform/
+*.tfstate
+*.tfstate.*
+crash.log
+crash.*.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+.terraformrc
+terraform.rc
+
+# Variable files may contain account-specific values; examples ship *.tfvars.example only
+*.tfvars
+*.tfvars.json
+!*.tfvars.example
+
+# Lock files are committed for examples (reproducible CI) but not required for modules
+# (modules inherit the consumer's provider selection). Nothing to ignore here by default.
+
+# Plans
+*.tfplan
+
+# Editors / OS
+.idea/
+.vscode/
+*.swp
+Thumbs.db
+.DS_Store
