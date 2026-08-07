@@ -25,6 +25,7 @@ flowchart TB
     subgraph foundation ["Foundation (once per account)"]
         kms["kms\npurpose-scoped CMKs"]
         baseline["baseline\nCloudTrail · Config · GuardDuty · Security Hub"]
+        obs["observability\nalarms · alert topic · findings routing"]
     end
     subgraph workload ["Workload (per application)"]
         network["network\nVPC · 3 subnet tiers · endpoints · flow logs"]
@@ -35,6 +36,8 @@ flowchart TB
         backup["backup\nvault · plans"]
     end
     kms -- "logs key" --> baseline
+    kms -- "logs key" --> obs
+    obs -- "log group · delivery role" --> baseline
     kms -- "logs key" --> network
     kms -- "data / logs keys" --> rds & s3 & ecs
     kms -- "backup key" --> backup
@@ -50,6 +53,7 @@ calls — see the flat-wiring rule in [conventions.md](conventions.md).
 |---|---|---|---|
 | `kms` | Foundation | yes | Keys must exist before anything that encrypts; purpose-scoping (data/logs/backup) is a policy boundary, not just an alias |
 | `baseline` | Foundation | yes | Account-lifecycle controls; deploying it per-app would create duplicate trails and recorder conflicts |
+| `observability` | Foundation | yes | Evidence without alerting is decoration: turns trail events and findings into pages; separate from `baseline` so detection tooling and alert routing evolve independently |
 | `network` | Workload | yes | Every shape needs isolation; the 3-tier subnet design (public/private/data) encodes "no route from data to the internet" structurally |
 | `rds-postgres` | Workload | shapes A/B/E | The dominant PHI store; separable because Shape C/D systems may be object-storage-only |
 | `s3-phi-bucket` | Workload | shapes B/C/D | Bucket hardening is a dense, self-contained control set; teams without object PHI shouldn't carry it |
@@ -74,12 +78,8 @@ Full reasoning lives in the ADRs; the one-line versions:
 
 ## Boundaries of the v0.1 set
 
-Planned but deliberately absent, so the first release stays reviewable:
+Planned but deliberately absent, so each release stays reviewable:
 
-- **`observability` block** (metric filters + alarms on root usage, unauthorized API calls,
-  console auth failures; encrypted SNS). In v0.1, log *production* is each block's own job —
-  every log-emitting block takes `log_retention_days` + `logs_kms_key_arn` — and alarm wiring
-  ships in v0.2.
 - **`lambda-app`, `dynamodb`, `elasticache-redis`** compute/data variants.
 - **Cross-region DR example** (the `backup` block already supports cross-region copies; the
   worked example ships later).

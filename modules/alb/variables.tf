@@ -34,6 +34,12 @@ variable "target_port" {
   default     = 8080
 }
 
+variable "end_to_end_tls" {
+  description = "Speak HTTPS to targets as well, so TLS covers the ALB->task hop inside the private tier. Requires the application container to terminate TLS on target_port (a self-signed certificate works — ALB does not validate target certificates). Off by default because it imposes a requirement on the app image the infrastructure cannot meet for it."
+  type        = bool
+  default     = false
+}
+
 variable "health_check_path" {
   description = "HTTP path for target health checks. Make sure it needs no auth and touches no PHI."
   type        = string

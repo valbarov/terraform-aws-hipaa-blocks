@@ -17,7 +17,7 @@ cosmetics.
 
 ```hcl
 module "kms" {
-  source      = "github.com/valbarov/hipaa-aws-blocks//modules/kms?ref=v0.1.0"
+  source      = "github.com/valbarov/hipaa-aws-blocks//modules/kms?ref=v0.2.0"
   name_prefix = "myapp"
 
   key_admin_arns = ["arn:aws:iam::123456789012:role/security-admins"] # optional

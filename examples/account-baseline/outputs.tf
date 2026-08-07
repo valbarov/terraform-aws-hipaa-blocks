@@ -8,6 +8,11 @@ output "audit_bucket" {
   value       = module.baseline.audit_bucket_id
 }
 
+output "alerts_topic_arn" {
+  description = "Security alert topic — subscribe your paging/chat integrations."
+  value       = module.observability.sns_topic_arn
+}
+
 output "logs_key_arn" {
   description = "The logs CMK, if workload stacks in this account want to share it."
   value       = module.kms.key_arns["logs"]

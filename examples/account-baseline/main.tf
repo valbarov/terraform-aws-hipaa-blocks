@@ -19,7 +19,7 @@ provider "aws" {
 #
 # In-repo examples use relative sources so they validate offline; in your
 # copy, pin instead:
-#   source = "github.com/valbarov/hipaa-aws-blocks//modules/kms?ref=v0.1.0"
+#   source = "github.com/valbarov/hipaa-aws-blocks//modules/kms?ref=v0.2.0"
 
 module "kms" {
   source = "../../modules/kms"
@@ -30,11 +30,28 @@ module "kms" {
   tags = var.tags
 }
 
+module "observability" {
+  source = "../../modules/observability"
+
+  name_prefix      = var.name_prefix
+  logs_kms_key_arn = module.kms.key_arns["logs"]
+  alert_email      = var.alert_email # confirm the subscription email, or wire your pager to sns_topic_arn
+
+  tags = var.tags
+}
+
 module "baseline" {
   source = "../../modules/baseline"
 
   name_prefix      = var.name_prefix
   logs_kms_key_arn = module.kms.key_arns["logs"]
+
+  # Mirror trail events into the observability block's log group so its
+  # metric-filter alarms see them.
+  cloudtrail_cloudwatch_logs_group_arn = module.observability.trail_log_group_arn
+  cloudtrail_cloudwatch_logs_role_arn  = module.observability.trail_logs_role_arn
+
+  # enable_s3_data_events = true # object-level PHI access audit; per-event cost
 
   tags = var.tags
 }

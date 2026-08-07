@@ -177,13 +177,14 @@ resource "aws_lb" "this" {
 resource "aws_lb_target_group" "this" {
   name        = "${var.name_prefix}-app"
   port        = var.target_port
-  protocol    = "HTTP"
+  protocol    = var.end_to_end_tls ? "HTTPS" : "HTTP"
   vpc_id      = var.vpc_id
   target_type = "ip" # Fargate tasks register by IP
 
   deregistration_delay = 30
 
   health_check {
+    protocol            = var.end_to_end_tls ? "HTTPS" : "HTTP"
     path                = var.health_check_path
     healthy_threshold   = 2
     unhealthy_threshold = 3

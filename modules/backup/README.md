@@ -19,7 +19,7 @@ read recovery points — blast-radius separation, same logic as the kms block's 
 
 ```hcl
 module "backup" {
-  source      = "github.com/valbarov/hipaa-aws-blocks//modules/backup?ref=v0.1.0"
+  source      = "github.com/valbarov/hipaa-aws-blocks//modules/backup?ref=v0.2.0"
   name_prefix = "myapp"
   kms_key_arn = module.kms.key_arns["backup"]
 }

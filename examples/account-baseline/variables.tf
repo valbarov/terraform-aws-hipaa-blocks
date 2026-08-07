@@ -10,6 +10,12 @@ variable "name_prefix" {
   default     = "acme"
 }
 
+variable "alert_email" {
+  description = "Email for security alerts (null skips the subscription; wire a pager/chat integration to the topic instead)."
+  type        = string
+  default     = null
+}
+
 variable "tags" {
   description = "Tags applied to everything."
   type        = map(string)

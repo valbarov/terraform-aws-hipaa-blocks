@@ -24,7 +24,7 @@ traffic at all).
 
 ```hcl
 module "app" {
-  source             = "github.com/valbarov/hipaa-aws-blocks//modules/ecs-app?ref=v0.1.0"
+  source             = "github.com/valbarov/hipaa-aws-blocks//modules/ecs-app?ref=v0.2.0"
   name_prefix        = "myapp"
   vpc_id             = module.network.vpc_id
   private_subnet_ids = module.network.private_subnet_ids

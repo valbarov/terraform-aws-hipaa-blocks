@@ -19,6 +19,29 @@ variable "audit_log_expiration_days" {
   }
 }
 
+variable "cloudtrail_cloudwatch_logs_group_arn" {
+  description = "ARN of a CloudWatch log group to mirror trail events into (the observability block's trail_log_group_arn). Null delivers to S3 only; set both cloudtrail_cloudwatch_* inputs together."
+  type        = string
+  default     = null
+}
+
+variable "cloudtrail_cloudwatch_logs_role_arn" {
+  description = "ARN of the IAM role CloudTrail assumes for CloudWatch delivery (the observability block's trail_logs_role_arn)."
+  type        = string
+  default     = null
+
+  validation {
+    condition     = (var.cloudtrail_cloudwatch_logs_role_arn == null) == (var.cloudtrail_cloudwatch_logs_group_arn == null)
+    error_message = "cloudtrail_cloudwatch_logs_group_arn and cloudtrail_cloudwatch_logs_role_arn must be set together (both from the observability block) or both left null."
+  }
+}
+
+variable "enable_s3_data_events" {
+  description = "Record object-level S3 API calls (Get/Put/DeleteObject) for ALL buckets on the trail — per-object PHI access audit (164.312(b)). Off by default because data events bill per event and can dominate CloudTrail cost on busy buckets; turn it on when your risk analysis wants object-level trails."
+  type        = bool
+  default     = false
+}
+
 variable "enable_guardduty" {
   description = "Enable the GuardDuty detector (threat detection feeding 164.308(a)(6) incident response). Disable only if GuardDuty is already enabled account-wide by an organization admin — enabling twice fails."
   type        = bool

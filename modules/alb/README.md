@@ -11,17 +11,19 @@ The access-log bucket uses SSE-S3 because ELB log delivery does not support cust
 KMS keys — documented in the checkov suppression. Access logs carry client IPs/paths/user
 agents (audit metadata); request payloads never leave TLS.
 
-**Termination note, honestly:** TLS terminates here; ALB→task traffic is HTTP inside the
-private tier. Within a VPC this is a common, defensible posture — but if your risk analysis
-requires encryption on every internal hop, run TLS in the container and switch the target
-group protocol to HTTPS. That decision is yours; the mapping table lists it as remaining
-work rather than pretending the hop doesn't exist.
+**Termination note, honestly:** by default TLS terminates here and ALB→task traffic is
+HTTP inside the private tier — a common, defensible posture within a VPC. If your risk
+analysis requires encryption on every internal hop, set `end_to_end_tls = true`: the
+target group and health checks switch to HTTPS, and your container terminates TLS on
+`target_port` (a self-signed certificate works; ALB doesn't validate target certs). The
+flag exists rather than a hardcode because it imposes a requirement on the application
+image that infrastructure cannot meet for it.
 
 ## Usage
 
 ```hcl
 module "alb" {
-  source            = "github.com/valbarov/hipaa-aws-blocks//modules/alb?ref=v0.1.0"
+  source            = "github.com/valbarov/hipaa-aws-blocks//modules/alb?ref=v0.2.0"
   name_prefix       = "myapp"
   vpc_id            = module.network.vpc_id
   vpc_cidr          = module.network.vpc_cidr
@@ -82,6 +84,7 @@ module "alb" {
 | access\_logs\_expiration\_days | Days before ALB access-log objects expire. Defaults to six years — the documentation-retention convention (see docs/hipaa-principles.md §3). | `number` | `2192` | no |
 | enable\_deletion\_protection | Protect the ALB from deletion. Default true: deleting the edge of a PHI service should take two steps. Set false for disposable environments. | `bool` | `true` | no |
 | enable\_waf | Attach a WAFv2 web ACL with the AWS Common and KnownBadInputs managed rule groups. Not a Security Rule requirement — defense-in-depth for internet-facing PHI APIs, recommended and ~$10+/mo. | `bool` | `false` | no |
+| end\_to\_end\_tls | Speak HTTPS to targets as well, so TLS covers the ALB->task hop inside the private tier. Requires the application container to terminate TLS on target\_port (a self-signed certificate works — ALB does not validate target certificates). Off by default because it imposes a requirement on the app image the infrastructure cannot meet for it. | `bool` | `false` | no |
 | health\_check\_path | HTTP path for target health checks. Make sure it needs no auth and touches no PHI. | `string` | `"/health"` | no |
 | tags | Tags merged into every taggable resource. | `map(string)` | `{}` | no |
 | target\_port | Port the target application listens on (ecs-app's container\_port). | `number` | `8080` | no |
@@ -104,7 +107,7 @@ module "alb" {
 
 | Citation | Safeguard | Type | How this module addresses it | What remains yours |
 |---|---|---|---|---|
-| 164.312(e)(1) | Transmission security | Required | HTTPS-only service (80 is a 301), TLS 1.2 floor hardcoded, egress scoped to in-VPC targets | The ALB→task hop is HTTP inside the private tier — add in-container TLS if your risk analysis requires every-hop encryption; certificate lifecycle (ACM renewal is automatic, but the domain is yours) |
+| 164.312(e)(1) | Transmission security | Required | HTTPS-only service (80 is a 301), TLS 1.2 floor hardcoded, egress scoped to in-VPC targets; `end_to_end_tls` extends TLS to the ALB→task hop | If end_to_end_tls is off, the internal hop rides the private tier unencrypted — your risk analysis's call; when on, the container must terminate TLS; certificate lifecycle (ACM renewal is automatic, but the domain is yours) |
 | 164.312(e)(2)(ii) | Encryption in transit | Addressable (treated as required) | Modern cipher policy; no downgrade path exposed as a variable | Client-side TLS verification; HSTS headers are an application concern |
 | 164.312(b) | Audit controls | Required | Access logging always on, six-year default retention, TLS-only log bucket | Reviewing the logs; shipping them into your SIEM if you have one |
 | 164.312(a)(1) | Access control | Required | Only 443/80 admitted; egress only to the target port inside the VPC; drop_invalid_header_fields hardcoded | AuthN/AuthZ of requests is the application's job (or add OIDC listener auth in a fork of this block) |

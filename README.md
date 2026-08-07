@@ -35,6 +35,7 @@ This repository is built in four steps, and the documentation reads in the same 
 |---|---|---|
 | [`kms`](modules/kms/) | Purpose-scoped customer-managed encryption keys (data / logs / backup) | 164.312(a)(2)(iv), 164.312(e)(2)(ii) |
 | [`baseline`](modules/baseline/) | Account-level guardrails: CloudTrail, AWS Config + HIPAA conformance pack, GuardDuty, Security Hub, IAM password policy | 164.312(b), 164.312(c)(1), 164.308(a)(1)(ii)(D) |
+| [`observability`](modules/observability/) | The alerting half of audit: CIS metric filters + alarms over trail events, encrypted SNS topic, GuardDuty/Security Hub findings routing | 164.308(a)(1)(ii)(D), 164.308(a)(6), 164.312(b) |
 | [`network`](modules/network/) | VPC with public/private/data subnet tiers, VPC endpoints, flow logs | 164.312(e)(1), 164.312(a)(1) |
 | [`s3-phi-bucket`](modules/s3-phi-bucket/) | S3 bucket hardened for PHI objects: SSE-KMS, versioning, TLS-only policy, access logging | 164.312(a)(1), 164.312(c)(1), 164.312(e)(1) |
 | [`rds-postgres`](modules/rds-postgres/) | Encrypted PostgreSQL with forced TLS, private placement, managed secrets | 164.312(a)(2)(iv), 164.312(e)(1), 164.308(a)(7)(ii)(A) |
@@ -59,12 +60,12 @@ copy it into your own repository as your root module, and delete the blocks you 
 
 ```hcl
 module "kms" {
-  source      = "github.com/valbarov/hipaa-aws-blocks//modules/kms?ref=v0.1.0"
+  source      = "github.com/valbarov/hipaa-aws-blocks//modules/kms?ref=v0.2.0"
   name_prefix = "myapp"
 }
 
 module "network" {
-  source                = "github.com/valbarov/hipaa-aws-blocks//modules/network?ref=v0.1.0"
+  source                = "github.com/valbarov/hipaa-aws-blocks//modules/network?ref=v0.2.0"
   name_prefix           = "myapp"
   flow_logs_kms_key_arn = module.kms.key_arns["logs"]
 }

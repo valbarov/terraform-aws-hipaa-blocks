@@ -18,6 +18,11 @@ Deploys:
 - **Account hardening** — IAM password policy (14+ chars, complexity, reuse prevention),
   account-wide S3 public access block, EBS encryption-by-default.
 
+Two opt-ins worth knowing: the `cloudtrail_cloudwatch_logs_*` inputs mirror trail events
+into the `observability` block's log group so its metric-filter alarms see them (wired in
+`examples/account-baseline`), and `enable_s3_data_events` adds object-level S3 API audit
+for all buckets — per-event cost, hence a visible flag.
+
 Deploy **once per AWS account** (`examples/account-baseline`), not per application —
 duplicate trails cost money and duplicate recorders fail outright. In an AWS Organizations
 estate where CloudTrail/GuardDuty/Security Hub are delegated-administrator managed, use the
@@ -27,13 +32,13 @@ estate where CloudTrail/GuardDuty/Security Hub are delegated-administrator manag
 
 ```hcl
 module "kms" {
-  source       = "github.com/valbarov/hipaa-aws-blocks//modules/kms?ref=v0.1.0"
+  source       = "github.com/valbarov/hipaa-aws-blocks//modules/kms?ref=v0.2.0"
   name_prefix  = "acme"
   key_purposes = ["logs"]
 }
 
 module "baseline" {
-  source           = "github.com/valbarov/hipaa-aws-blocks//modules/baseline?ref=v0.1.0"
+  source           = "github.com/valbarov/hipaa-aws-blocks//modules/baseline?ref=v0.2.0"
   name_prefix      = "acme"
   logs_kms_key_arn = module.kms.key_arns["logs"]
 }
@@ -92,8 +97,11 @@ module "baseline" {
 | logs\_kms\_key\_arn | ARN of the logs-purpose CMK (from the kms block). Encrypts the CloudTrail trail, the audit bucket, and Config delivery. The key policy must trust the CloudTrail service principal — the kms block's logs key does. | `string` | n/a | yes |
 | name\_prefix | Prefix for all resource names. | `string` | n/a | yes |
 | audit\_log\_expiration\_days | Days before audit objects (CloudTrail/Config) expire from the audit bucket. Defaults to six years — the documentation-retention convention (see docs/hipaa-principles.md); your risk analysis may justify a different value above the floor. | `number` | `2192` | no |
+| cloudtrail\_cloudwatch\_logs\_group\_arn | ARN of a CloudWatch log group to mirror trail events into (the observability block's trail\_log\_group\_arn). Null delivers to S3 only; set both cloudtrail\_cloudwatch\_* inputs together. | `string` | `null` | no |
+| cloudtrail\_cloudwatch\_logs\_role\_arn | ARN of the IAM role CloudTrail assumes for CloudWatch delivery (the observability block's trail\_logs\_role\_arn). | `string` | `null` | no |
 | enable\_guardduty | Enable the GuardDuty detector (threat detection feeding 164.308(a)(6) incident response). Disable only if GuardDuty is already enabled account-wide by an organization admin — enabling twice fails. | `bool` | `true` | no |
 | enable\_hipaa\_config\_rules | Deploy the curated set of HIPAA-relevant AWS Config managed rules (see main.tf for the annotated list). Disable if you deploy the full AWS 'Operational Best Practices for HIPAA Security' conformance pack instead. | `bool` | `true` | no |
+| enable\_s3\_data\_events | Record object-level S3 API calls (Get/Put/DeleteObject) for ALL buckets on the trail — per-object PHI access audit (164.312(b)). Off by default because data events bill per event and can dominate CloudTrail cost on busy buckets; turn it on when your risk analysis wants object-level trails. | `bool` | `false` | no |
 | enable\_security\_hub | Enable Security Hub with the AWS Foundational Security Best Practices standard. Disable only if already enabled by an organization admin. | `bool` | `true` | no |
 | iam\_password\_max\_age\_days | Maximum IAM user password age. Floor of 1; NIST 800-63B has moved away from forced rotation, so long values with strong length requirements are defensible — document your choice. | `number` | `90` | no |
 | tags | Tags merged into every taggable resource. | `map(string)` | `{}` | no |

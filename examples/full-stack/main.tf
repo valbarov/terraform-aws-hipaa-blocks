@@ -19,7 +19,7 @@ provider "aws" {
 #
 # In-repo examples use relative sources so they validate offline; in your
 # copy, pin instead:
-#   source = "github.com/valbarov/hipaa-aws-blocks//modules/kms?ref=v0.1.0"
+#   source = "github.com/valbarov/hipaa-aws-blocks//modules/kms?ref=v0.2.0"
 
 module "kms" {
   source = "../../modules/kms"

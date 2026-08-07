@@ -205,14 +205,34 @@ resource "aws_s3_bucket_policy" "audit" {
 # ---------------------------------------------------------------------------
 
 resource "aws_cloudtrail" "this" {
-  #checkov:skip=CKV2_AWS_10: CloudWatch Logs delivery + metric alarms ship together in the v0.2 observability block; S3 delivery with validation is the durable trail
-  #checkov:skip=CKV_AWS_252: SNS notification wiring belongs to the v0.2 observability block alongside the alarms that would consume it
+  #checkov:skip=CKV2_AWS_10: CloudWatch delivery is available via the cloudtrail_cloudwatch_logs_* inputs (wired from the observability block); the default stays S3-only so baseline stands alone
+  #checkov:skip=CKV_AWS_252: alerting flows through the observability block's SNS topic (alarms + findings routing), not a raw trail SNS notification per delivery
   name                          = local.trail_name
   s3_bucket_name                = aws_s3_bucket.audit.id
   kms_key_id                    = var.logs_kms_key_arn
   is_multi_region_trail         = true # not a variable: single-region trails miss cross-region activity
   include_global_service_events = true
   enable_log_file_validation    = true # not a variable: 164.312(c)(1) tamper evidence
+
+  # CloudTrail requires the :* suffix on the group ARN.
+  cloud_watch_logs_group_arn = var.cloudtrail_cloudwatch_logs_group_arn != null ? "${var.cloudtrail_cloudwatch_logs_group_arn}:*" : null
+  cloud_watch_logs_role_arn  = var.cloudtrail_cloudwatch_logs_role_arn
+
+  # Object-level S3 audit for all buckets, current and future ("arn:<p>:s3"
+  # is CloudTrail's match-everything form). Cost flag — see the variable.
+  dynamic "event_selector" {
+    for_each = var.enable_s3_data_events ? [1] : []
+
+    content {
+      read_write_type           = "All"
+      include_management_events = true
+
+      data_resource {
+        type   = "AWS::S3::Object"
+        values = ["arn:${local.partition}:s3"]
+      }
+    }
+  }
 
   tags = merge(var.tags, { Name = local.trail_name })
 

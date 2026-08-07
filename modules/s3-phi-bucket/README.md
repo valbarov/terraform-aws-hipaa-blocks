@@ -23,7 +23,7 @@ minimum necessary is your call to make, per object prefix if warranted.
 
 ```hcl
 module "documents" {
-  source         = "github.com/valbarov/hipaa-aws-blocks//modules/s3-phi-bucket?ref=v0.1.0"
+  source         = "github.com/valbarov/hipaa-aws-blocks//modules/s3-phi-bucket?ref=v0.2.0"
   name_prefix    = "myapp"
   bucket_purpose = "documents"
   kms_key_arn    = module.kms.key_arns["data"]
@@ -101,4 +101,4 @@ module "documents" {
 | 164.312(a)(2)(iv) | Encryption at rest | Addressable (treated as required) | Default SSE-KMS with your CMK; explicit wrong-key/wrong-algorithm uploads denied by policy | Key governance (kms block); client-side encryption if your threat model wants it |
 | 164.312(c)(1) | Integrity | Required | Versioning preserves overwritten/deleted objects; optional Object Lock for WORM retention | Deciding what warrants Object Lock; monitoring delete/version activity |
 | 164.312(e)(1) | Transmission security | Required | aws:SecureTransport deny — plaintext requests rejected regardless of caller identity | TLS verification in clients; VPC endpoint policies if you restrict paths further |
-| 164.312(b) | Audit controls | Required | Server access logging to the sibling bucket, six-year default retention | Enabling CloudTrail S3 data events if you need per-object API audit (cost decision); reviewing the logs |
+| 164.312(b) | Audit controls | Required | Server access logging to the sibling bucket, six-year default retention | Per-object API audit is one flag away — baseline's `enable_s3_data_events` (per-event cost, hence opt-in); reviewing the logs |

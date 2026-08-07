@@ -30,6 +30,7 @@ jobs:
         dir:
           - modules/kms
           - modules/baseline
+          - modules/observability
           - modules/network
           - modules/s3-phi-bucket
           - modules/rds-postgres

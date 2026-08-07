@@ -19,7 +19,7 @@ group; and the default security group stripped of every rule.
 
 ```hcl
 module "network" {
-  source                = "github.com/valbarov/hipaa-aws-blocks//modules/network?ref=v0.1.0"
+  source                = "github.com/valbarov/hipaa-aws-blocks//modules/network?ref=v0.2.0"
   name_prefix           = "myapp"
   vpc_cidr              = "10.20.0.0/16"
   az_count              = 2
