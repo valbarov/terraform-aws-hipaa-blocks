@@ -4,7 +4,7 @@ All notable changes to this project are documented here.
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [SemVer](https://semver.org/)
 (single version for the whole repository, applied via git tags).
 
-## [Unreleased]
+## [0.1.0] - 2026-08-06
 
 ### Added
 - Initial block set: `kms`, `baseline`, `network`, `s3-phi-bucket`, `rds-postgres`,
