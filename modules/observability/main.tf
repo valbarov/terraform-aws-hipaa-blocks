@@ -210,6 +210,49 @@ resource "aws_cloudwatch_metric_alarm" "this" {
 }
 
 # ---------------------------------------------------------------------------
+# Is the audit pipeline alive at all?
+#
+# Every metric filter above reads from this log group, so if nothing is
+# delivering into it they all sit silently at zero and the ten alarms stay
+# green forever — the worst failure mode available here, because the stack
+# reports coverage of 164.308(a)(1)(ii)(D) it does not have. Three real causes:
+# the root module never wired baseline's cloudtrail_cloudwatch_logs_* inputs to
+# this block's outputs (nothing else can detect that — this module cannot see
+# the trail); someone called StopLogging; or the delivery role broke.
+#
+# An account with CloudTrail on is never genuinely silent for hours — Config,
+# GuardDuty, and the console alone keep management events flowing — so absence
+# of events is a fault signal, not quiet. treat_missing_data = "breaching" is
+# the point: "no metric at all" is exactly the never-wired case.
+# ---------------------------------------------------------------------------
+
+resource "aws_cloudwatch_metric_alarm" "trail_delivery_stalled" {
+  count = var.enable_trail_delivery_alarm ? 1 : 0
+
+  alarm_name        = "${var.name_prefix}-trail-delivery-stalled"
+  alarm_description = "No CloudTrail events reached the log group in ${var.trail_delivery_stall_hours}h - the audit trail feeding every alarm in this block is not arriving (164.312(b)). Check that baseline's cloudtrail_cloudwatch_logs_* inputs are wired to this block's outputs, and that the trail is still logging."
+
+  namespace   = "AWS/Logs"
+  metric_name = "IncomingLogEvents"
+  statistic   = "Sum"
+
+  dimensions = {
+    LogGroupName = aws_cloudwatch_log_group.trail.name
+  }
+
+  period              = var.trail_delivery_stall_hours * 3600
+  evaluation_periods  = 1
+  threshold           = 1
+  comparison_operator = "LessThanThreshold"
+  treat_missing_data  = "breaching"
+
+  alarm_actions = [aws_sns_topic.alerts.arn]
+  ok_actions    = [aws_sns_topic.alerts.arn]
+
+  tags = var.tags
+}
+
+# ---------------------------------------------------------------------------
 # Findings routing: GuardDuty and Security Hub detect; this is the "and then
 # a human hears about it" half they don't ship with.
 # ---------------------------------------------------------------------------

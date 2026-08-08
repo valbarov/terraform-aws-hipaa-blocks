@@ -113,6 +113,12 @@ module "backup" {
   name_prefix = var.name_prefix
   kms_key_arn = module.kms.key_arns["backup"]
 
+  # Point this at the account-baseline stack's observability topic so failed
+  # backup jobs page someone. The topic lives in that stack (deployed once per
+  # account), so pass its ARN in as a variable or read it from remote state:
+  #   alert_topic_arn = data.terraform_remote_state.account.outputs.sns_topic_arn
+  # Left unset here only because the examples deploy independently.
+
   tags = var.tags
 }
 

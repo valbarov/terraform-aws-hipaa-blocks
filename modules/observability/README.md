@@ -15,8 +15,22 @@ this one makes sure **a human hears about the ones that matter**. Without it,
   optionally subscribe an email, or wire your pager/chat integration to `sns_topic_arn`.
 - **Findings routing**: GuardDuty (severity ≥ threshold, default high) and Security Hub
   (CRITICAL/HIGH, active) findings land on the same topic via EventBridge.
+- **A watchdog on the watchdog** (`enable_trail_delivery_alarm`, on by default) — every
+  alarm above reads the trail log group, so if nothing is delivering into it they all sit
+  green while covering nothing. That is the failure mode of forgetting to wire
+  `baseline`'s `cloudtrail_cloudwatch_logs_*` inputs to this block's outputs, and no
+  other check can catch it: this module cannot see the trail. The alarm watches
+  `IncomingLogEvents` with `treat_missing_data = "breaching"`, so "no metric at all" —
+  the never-wired case — fires. It also catches `StopLogging` and a broken delivery role.
 
 Deploy once per account alongside `baseline` (see `examples/account-baseline`).
+
+> **Wire the trail, or the alarms are decorative.** This block owns the log group and
+> delivery role; `baseline` owns the trail that fills them. Pass
+> `module.observability.trail_log_group_arn` and `trail_logs_role_arn` into `baseline`'s
+> `cloudtrail_cloudwatch_logs_group_arn` / `cloudtrail_cloudwatch_logs_role_arn`, as
+> `examples/account-baseline` does. Skip it and the delivery alarm will tell you — which
+> is the point.
 
 ## Usage
 
@@ -63,6 +77,7 @@ module "baseline" {
 | [aws_cloudwatch_log_group.trail](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/cloudwatch_log_group) | resource |
 | [aws_cloudwatch_log_metric_filter.this](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/cloudwatch_log_metric_filter) | resource |
 | [aws_cloudwatch_metric_alarm.this](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/cloudwatch_metric_alarm) | resource |
+| [aws_cloudwatch_metric_alarm.trail_delivery_stalled](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/cloudwatch_metric_alarm) | resource |
 | [aws_iam_role.trail](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/iam_role) | resource |
 | [aws_iam_role_policy.trail](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/iam_role_policy) | resource |
 | [aws_sns_topic.alerts](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/sns_topic) | resource |
@@ -82,9 +97,11 @@ module "baseline" {
 | alert\_email | Email address subscribed to the alert topic (confirmation email must be accepted). Null skips the subscription — wire your own subscriber (PagerDuty, Slack via HTTPS, Lambda) to sns\_topic\_arn instead. An alarm nobody receives satisfies nothing. | `string` | `null` | no |
 | enable\_guardduty\_alerts | Route GuardDuty findings at or above the severity threshold to the alert topic via EventBridge. | `bool` | `true` | no |
 | enable\_securityhub\_alerts | Route CRITICAL and HIGH Security Hub findings to the alert topic via EventBridge. | `bool` | `true` | no |
+| enable\_trail\_delivery\_alarm | Alarm when no CloudTrail events reach this block's log group for trail\_delivery\_stall\_hours. This is the watchdog on the watchdog: every other alarm here reads that log group, so if the root module never wired baseline's cloudtrail\_cloudwatch\_logs\_* inputs to this block's outputs — or logging was stopped — they all stay green while covering nothing. Leave on unless you deliberately run this block without a trail feeding it. | `bool` | `true` | no |
 | guardduty\_severity\_threshold | Minimum GuardDuty finding severity routed to the alert topic (GuardDuty scale: 4 = medium, 7 = high, 8 = critical). | `number` | `7` | no |
 | log\_retention\_days | Retention for the CloudTrail CloudWatch log group. The metric filters only need recent events, but the group is still 164.312(b) audit evidence; defaults to six years like every other log surface (see docs/hipaa-principles.md §3). | `number` | `2192` | no |
 | tags | Tags merged into every taggable resource. | `map(string)` | `{}` | no |
+| trail\_delivery\_stall\_hours | Hours without a single delivered trail event before the delivery alarm fires. An account with CloudTrail enabled is never silent this long in practice, so the default is deliberately generous; lower it if you want a tighter detection window. | `number` | `6` | no |
 
 ## Outputs
 
@@ -100,7 +117,7 @@ module "baseline" {
 
 | Citation | Safeguard | Type | How this module addresses it | What remains yours |
 |---|---|---|---|---|
-| 164.308(a)(1)(ii)(D) | Information system activity review | Required | Should-never-happen API patterns become alarms; high-severity findings become notifications — review is prompted, not remembered | Answering the page: triage ownership, response cadence, documented outcomes. An unconfirmed email subscription or unwatched topic satisfies nothing |
+| 164.308(a)(1)(ii)(D) | Information system activity review | Required | Should-never-happen API patterns become alarms; high-severity findings become notifications — review is prompted, not remembered. The trail-delivery alarm catches the case where the pipeline feeding all of it was never wired | Answering the page: triage ownership, response cadence, documented outcomes. An unconfirmed email subscription or unwatched topic satisfies nothing |
 | 164.308(a)(6) | Security incident procedures | Required | GuardDuty/Security Hub findings and tamper alarms delivered to a single topic your on-call actually receives | The procedures themselves: escalation, containment, breach-notification decision tree |
 | 164.312(b) | Audit controls | Required | Trail events mirrored to an encrypted log group, enabling real-time examination alongside the S3 archive | Tuning thresholds so alerts stay credible; adding app-specific filters |
 | 164.312(c)(1) | Integrity | Required | Trail-tampering and CMK-deletion alarms fire within minutes of the attempt | Acting before the deletion window closes |

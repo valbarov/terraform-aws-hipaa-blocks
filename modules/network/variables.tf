@@ -43,6 +43,12 @@ variable "interface_endpoints" {
   default     = ["ecr.api", "ecr.dkr", "logs", "secretsmanager", "kms", "ssm"]
 }
 
+variable "restrict_s3_endpoint_to_account_buckets" {
+  description = "Additionally deny, at the S3 gateway endpoint, any request for a bucket outside this account — closing the private-path exfiltration route a compromised task would otherwise have (164.312(a)(1)). Off by default because it can break legitimate reads of AWS- or vendor-owned buckets: ECR's image-layer bucket is carved out automatically, but package mirrors, SSM agent downloads, or third-party data feeds served from S3 are not. Turn it on, then add carve-outs as your image needs them."
+  type        = bool
+  default     = false
+}
+
 variable "flow_logs_kms_key_arn" {
   description = "ARN of the logs-purpose CMK (from the kms block) encrypting the flow-log group."
   type        = string

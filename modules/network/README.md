@@ -15,6 +15,16 @@ an S3 gateway endpoint so PHI flowing to AWS services rides the AWS backbone rat
 public internet paths; VPC flow logs (`ALL` traffic, hardcoded) to a KMS-encrypted log
 group; and the default security group stripped of every rule.
 
+Every endpoint carries a policy limiting it to **this account's principals**. An
+endpoint left at its default policy is open to any principal, any action, any resource,
+which matters more than it looks: endpoint traffic never crosses NAT, and flow logs
+record a connection to the service's prefix list rather than the bucket or key it
+touched — so a stolen credential exfiltrating over an open endpoint is not
+distinguishable from ordinary use. `restrict_s3_endpoint_to_account_buckets` goes
+further and denies buckets outside the account outright (ECR's image-layer bucket is
+carved out so pulls still work); it is opt-in because other AWS- and vendor-owned
+buckets may need carve-outs of their own.
+
 ## Usage
 
 ```hcl
@@ -73,8 +83,11 @@ Wire `private_subnet_ids` into `ecs-app`, `data_subnet_ids` into `rds-postgres`,
 | [aws_vpc_endpoint.s3_gateway](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/vpc_endpoint) | resource |
 | [aws_availability_zones.available](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/data-sources/availability_zones) | data source |
 | [aws_caller_identity.current](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/data-sources/caller_identity) | data source |
+| [aws_iam_policy_document.endpoint](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/data-sources/iam_policy_document) | data source |
 | [aws_iam_policy_document.flow_logs](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/data-sources/iam_policy_document) | data source |
 | [aws_iam_policy_document.flow_logs_assume](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/data-sources/iam_policy_document) | data source |
+| [aws_iam_policy_document.s3_endpoint](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/data-sources/iam_policy_document) | data source |
+| [aws_partition.current](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/data-sources/partition) | data source |
 | [aws_region.current](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/data-sources/region) | data source |
 
 ## Inputs
@@ -88,6 +101,7 @@ Wire `private_subnet_ids` into `ecs-app`, `data_subnet_ids` into `rds-postgres`,
 | interface\_endpoints | AWS services to reach via private interface endpoints instead of public endpoints over NAT. The default set covers what the other blocks need; add e.g. "sqs" or "events" as your app requires. | `set(string)` | <pre>[<br/>  "ecr.api",<br/>  "ecr.dkr",<br/>  "logs",<br/>  "secretsmanager",<br/>  "kms",<br/>  "ssm"<br/>]</pre> | no |
 | log\_retention\_days | Retention for VPC flow logs. Defaults to six years — the documentation-retention convention, not a literal HIPAA log mandate (see docs/hipaa-principles.md §3). | `number` | `2192` | no |
 | nat\_gateway\_per\_az | One NAT gateway per AZ (higher availability) instead of a single shared one (lower cost). Egress availability is an operational choice, not a compliance one. | `bool` | `false` | no |
+| restrict\_s3\_endpoint\_to\_account\_buckets | Additionally deny, at the S3 gateway endpoint, any request for a bucket outside this account — closing the private-path exfiltration route a compromised task would otherwise have (164.312(a)(1)). Off by default because it can break legitimate reads of AWS- or vendor-owned buckets: ECR's image-layer bucket is carved out automatically, but package mirrors, SSM agent downloads, or third-party data feeds served from S3 are not. Turn it on, then add carve-outs as your image needs them. | `bool` | `false` | no |
 | tags | Tags merged into every taggable resource. | `map(string)` | `{}` | no |
 | vpc\_cidr | CIDR block for the VPC. Must be at least a /20 so the three subnet tiers can be carved. | `string` | `"10.0.0.0/16"` | no |
 
@@ -109,7 +123,7 @@ Wire `private_subnet_ids` into `ecs-app`, `data_subnet_ids` into `rds-postgres`,
 
 | Citation | Safeguard | Type | How this module addresses it | What remains yours |
 |---|---|---|---|---|
-| 164.312(a)(1) | Access control | Required | Tiered routing makes "database reachable from internet" structurally impossible; default SG stripped so nothing launches into allow-all | Security groups on your workloads (the workload blocks manage theirs); human network access (VPN/SSM) policy |
+| 164.312(a)(1) | Access control | Required | Tiered routing makes "database reachable from internet" structurally impossible; default SG stripped so nothing launches into allow-all; endpoint policies restrict every endpoint to this account's principals, with optional bucket-account scoping on S3 | Security groups on your workloads (the workload blocks manage theirs); human network access (VPN/SSM) policy; carve-outs if you enable `restrict_s3_endpoint_to_account_buckets` |
 | 164.312(e)(1) | Transmission security | Required | Interface + gateway endpoints keep AWS-API traffic (S3, KMS, secrets) off public internet paths; endpoint SG admits TLS only | TLS *inside* connections (the data/edge blocks enforce their own); any non-AWS egress destinations you allow via NAT |
 | 164.312(b) | Audit controls | Required | Flow logs capture ALL traffic verdicts to a KMS-encrypted group, six-year default retention | Reviewing flow logs / wiring them into detection (GuardDuty consumes them automatically when enabled) |
 | 164.308(a)(7)(ii)(B) | Disaster recovery plan | Required | Two-AZ floor is enforced by validation — a single-AZ network cannot honor multi-AZ recovery | The actual DR plan: RTO/RPO targets, failover procedures, restore testing |

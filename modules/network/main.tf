@@ -4,8 +4,13 @@ data "aws_availability_zones" "available" {
 
 data "aws_region" "current" {}
 data "aws_caller_identity" "current" {}
+data "aws_partition" "current" {}
 
 locals {
+  account_id = data.aws_caller_identity.current.account_id
+  partition  = data.aws_partition.current.partition
+  region     = data.aws_region.current.region
+
   azs = slice(data.aws_availability_zones.available.names, 0, var.az_count)
 
   # Deterministic /own-tier carving: with the default /16, each subnet is a /20.
@@ -189,24 +194,91 @@ resource "aws_security_group" "vpc_endpoints" {
   tags = merge(var.tags, { Name = "${var.name_prefix}-vpc-endpoints" })
 }
 
+# Without an explicit policy an endpoint defaults to "any principal, any action,
+# any resource" and the only control left is IAM on the calling role. These
+# policies add the second wall: a credential stolen from inside the VPC cannot
+# use the private path to reach a *different account's* resources. That matters
+# more here than it looks — endpoint traffic never crosses NAT, and flow logs
+# record the connection to the service prefix list, not which bucket or key it
+# touched, so exfiltration over an open endpoint is not distinguishable from
+# ordinary use.
+data "aws_iam_policy_document" "endpoint" {
+  #checkov:skip=CKV_AWS_1: not an IAM policy — a VPC endpoint policy grants nothing on its own, it intersects with the caller's IAM. "*" is the permissive half; the aws:PrincipalAccount condition is the control, and narrowing the actions here would break every service reached through the endpoint.
+  #checkov:skip=CKV_AWS_49: same — "*" actions are the required form for an endpoint policy whose purpose is an account boundary, not an action allowlist
+  statement {
+    sid       = "ThisAccountsPrincipalsOnly"
+    actions   = ["*"]
+    resources = ["*"]
+
+    principals {
+      type        = "AWS"
+      identifiers = ["*"]
+    }
+
+    condition {
+      test     = "StringEquals"
+      variable = "aws:PrincipalAccount"
+      values   = [local.account_id]
+    }
+  }
+}
+
 resource "aws_vpc_endpoint" "interface" {
   for_each = var.interface_endpoints
 
   vpc_id              = aws_vpc.this.id
-  service_name        = "com.amazonaws.${data.aws_region.current.region}.${each.key}"
+  service_name        = "com.amazonaws.${local.region}.${each.key}"
   vpc_endpoint_type   = "Interface"
   subnet_ids          = aws_subnet.private[*].id
   security_group_ids  = [aws_security_group.vpc_endpoints.id]
   private_dns_enabled = true
+  policy              = data.aws_iam_policy_document.endpoint.json
 
   tags = merge(var.tags, { Name = "${var.name_prefix}-${replace(each.key, ".", "-")}" })
 }
 
+# The S3 endpoint gets the same principal restriction, plus an optional deny on
+# buckets outside this account — the direct answer to "a compromised task writes
+# PHI to a bucket the attacker owns". It is opt-in because S3 is where several
+# AWS services keep their own artifacts: ECR stores image layers in an
+# AWS-owned bucket, carved out below, and package mirrors or SSM agent
+# downloads may need their own carve-outs depending on the image.
+data "aws_iam_policy_document" "s3_endpoint" {
+  source_policy_documents = [data.aws_iam_policy_document.endpoint.json]
+
+  dynamic "statement" {
+    for_each = var.restrict_s3_endpoint_to_account_buckets ? [1] : []
+
+    content {
+      sid     = "DenyBucketsOutsideThisAccount"
+      effect  = "Deny"
+      actions = ["s3:*"]
+
+      not_resources = [
+        "arn:${local.partition}:s3:::prod-${local.region}-starport-layer-bucket",
+        "arn:${local.partition}:s3:::prod-${local.region}-starport-layer-bucket/*",
+      ]
+
+      principals {
+        type        = "AWS"
+        identifiers = ["*"]
+      }
+
+      condition {
+        test     = "StringNotEquals"
+        variable = "aws:ResourceAccount"
+        values   = [local.account_id]
+      }
+    }
+  }
+}
+
 resource "aws_vpc_endpoint" "s3_gateway" {
   vpc_id            = aws_vpc.this.id
-  service_name      = "com.amazonaws.${data.aws_region.current.region}.s3"
+  service_name      = "com.amazonaws.${local.region}.s3"
   vpc_endpoint_type = "Gateway"
   route_table_ids   = concat(aws_route_table.private[*].id, [aws_route_table.data.id])
+  policy            = data.aws_iam_policy_document.s3_endpoint.json
 
   tags = merge(var.tags, { Name = "${var.name_prefix}-s3" })
 }

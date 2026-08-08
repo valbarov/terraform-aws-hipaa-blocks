@@ -43,9 +43,32 @@ variable "weekly_retention_days" {
 }
 
 variable "enable_vault_lock" {
-  description = "Enable Backup Vault Lock in governance mode: recovery points cannot be deleted before their retention expires, even by administrators. Strong ransomware/insider posture; make sure retention values are right first — locked mistakes are expensive."
+  description = "Enable Backup Vault Lock. On its own this is GOVERNANCE mode: recovery points cannot be deleted before retention expires through the normal path, but a principal holding backup:DeleteBackupVaultLockConfiguration can remove the lock and then delete them — so it stops accidents, not a compromised administrator. Set vault_lock_changeable_for_days as well for compliance mode, which is the version that survives that threat. Make sure retention values are right first: locked mistakes are expensive."
   type        = bool
   default     = false
+}
+
+variable "vault_lock_changeable_for_days" {
+  description = <<-EOT
+    Cooling-off window, in days, before the vault lock becomes IMMUTABLE (compliance mode). Null (default) leaves the lock in governance mode.
+
+    Read this before setting it. Once the window elapses, nothing can remove the lock or shorten retention — not your administrators, not the account root, not AWS Support. Recovery points are retained for the full retention period and you are billed for them for that period whatever happens. That permanence is the point (164.312(c)(1) integrity against ransomware and insider deletion), and it is also why it is opt-in rather than the default.
+
+    While the window is open, the configuration can still be changed or deleted, so it is your chance to verify daily_retention_days and weekly_retention_days are what you actually want. AWS requires at least 3 days.
+  EOT
+  type        = number
+  default     = null
+
+  validation {
+    condition     = var.vault_lock_changeable_for_days == null || try(var.vault_lock_changeable_for_days >= 3, false)
+    error_message = "AWS requires a compliance-mode cooling-off window of at least 3 days; use null for governance mode."
+  }
+}
+
+variable "alert_topic_arn" {
+  description = "SNS topic ARN (the observability block's sns_topic_arn) to route failed, aborted, and expired backup/copy/restore jobs to. Null skips the routing — which leaves a plan that stops producing recovery points indistinguishable from a working one until a restore fails, so wire it in any stack where the backups are load-bearing for 164.308(a)(7)."
+  type        = string
+  default     = null
 }
 
 variable "cross_region_destination_vault_arn" {
