@@ -81,7 +81,7 @@ module "documents" {
 | object\_lock\_retention\_days | Default Object Lock retention period (governance mode), when object\_lock\_enabled = true. | `number` | `2192` | no |
 | tags | Tags merged into every taggable resource. | `map(string)` | `{}` | no |
 | transition\_to\_ia\_days | Days before current objects transition to STANDARD\_IA storage. Set 0 to disable the transition. | `number` | `90` | no |
-| versioning\_enabled | Keep noncurrent object versions (164.312(c)(1) integrity — recover from improper alteration or deletion). Exposed only because versioning plus high object churn has real cost; disabling it moves the integrity burden to your documented backup strategy. | `bool` | `true` | no |
+| versioning\_enabled | Keep noncurrent object versions (164.312(c)(1) integrity — recover from improper alteration or deletion). Exposed only because versioning plus high object churn has real cost; disabling it moves the integrity burden to your documented backup strategy. Note that AWS Backup requires versioning for S3, so setting this false also removes the bucket from the backup block's vault coverage even though it stays tagged backup=true. | `bool` | `true` | no |
 
 ## Outputs
 

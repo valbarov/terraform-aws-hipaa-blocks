@@ -134,7 +134,13 @@ resource "aws_s3_bucket" "this" {
 
   object_lock_enabled = var.object_lock_enabled
 
-  tags = merge(var.tags, { Name = local.bucket_name })
+  tags = merge(var.tags, {
+    Name = local.bucket_name
+    # Picked up by the backup block's tag-based selection. Versioning is an AWS
+    # Backup prerequisite for S3, so a bucket with versioning_enabled = false is
+    # not actually recoverable through the vault — see the variable's note.
+    backup = "true"
+  })
 }
 
 resource "aws_s3_bucket_ownership_controls" "this" {
