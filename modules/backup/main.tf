@@ -43,6 +43,24 @@ resource "aws_iam_role_policy_attachment" "restore" {
   policy_arn = "arn:aws:iam::aws:policy/service-role/AWSBackupServiceRolePolicyForRestores"
 }
 
+# S3 is the one selected resource type the two policies above do not cover: AWS
+# ships separate managed policies for it, and without them a tagged bucket is
+# selected by the plan and then fails every job. The s3-phi-bucket block tags
+# itself backup = "true", so this is load-bearing for that block's
+# 164.308(a)(7)(ii)(A) coverage, not optional breadth.
+#
+# Note the ARN path: unlike the four policies above, the S3 pair lives at the
+# policy root, NOT under service-role/.
+resource "aws_iam_role_policy_attachment" "s3_backup" {
+  role       = aws_iam_role.backup.name
+  policy_arn = "arn:aws:iam::aws:policy/AWSBackupServiceRolePolicyForS3Backup"
+}
+
+resource "aws_iam_role_policy_attachment" "s3_restore" {
+  role       = aws_iam_role.backup.name
+  policy_arn = "arn:aws:iam::aws:policy/AWSBackupServiceRolePolicyForS3Restore"
+}
+
 resource "aws_backup_plan" "this" {
   name = "${var.name_prefix}-plan"
 

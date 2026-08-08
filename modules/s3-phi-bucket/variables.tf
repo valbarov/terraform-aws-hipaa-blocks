@@ -15,7 +15,7 @@ variable "kms_key_arn" {
 }
 
 variable "versioning_enabled" {
-  description = "Keep noncurrent object versions (164.312(c)(1) integrity — recover from improper alteration or deletion). Exposed only because versioning plus high object churn has real cost; disabling it moves the integrity burden to your documented backup strategy."
+  description = "Keep noncurrent object versions (164.312(c)(1) integrity — recover from improper alteration or deletion). Exposed only because versioning plus high object churn has real cost; disabling it moves the integrity burden to your documented backup strategy. Note that AWS Backup requires versioning for S3, so setting this false also removes the bucket from the backup block's vault coverage even though it stays tagged backup=true."
   type        = bool
   default     = true
 }

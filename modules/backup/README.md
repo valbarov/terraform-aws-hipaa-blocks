@@ -2,8 +2,8 @@
 
 The §164.308(a)(7) contingency block: an AWS Backup vault encrypted with its own
 backup-purpose CMK, daily + weekly plans, and **tag-based selection** — any resource tagged
-`backup = "true"` is covered, which the `rds-postgres` block (and anything else you tag)
-opts into automatically. Cross-cutting by design: one plan covers resources from any block.
+`backup = "true"` is covered, which the `rds-postgres` and `s3-phi-bucket` blocks (and
+anything else you tag) opt into automatically. Cross-cutting by design: one plan covers resources from any block.
 
 Two opt-in escalations:
 
@@ -50,6 +50,8 @@ module "backup" {
 | [aws_iam_role.backup](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/iam_role) | resource |
 | [aws_iam_role_policy_attachment.backup](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/iam_role_policy_attachment) | resource |
 | [aws_iam_role_policy_attachment.restore](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/iam_role_policy_attachment) | resource |
+| [aws_iam_role_policy_attachment.s3_backup](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/iam_role_policy_attachment) | resource |
+| [aws_iam_role_policy_attachment.s3_restore](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/iam_role_policy_attachment) | resource |
 | [aws_iam_policy_document.backup_assume](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/data-sources/iam_policy_document) | data source |
 
 ## Inputs
