@@ -191,6 +191,8 @@ resource "aws_vpc_security_group_ingress_rule" "edge" {
   to_port                      = var.container_port
   ip_protocol                  = "tcp"
   referenced_security_group_id = var.ingress_security_group_id
+
+  tags = merge(var.tags, { Name = "${var.name_prefix}-app" })
 }
 
 resource "aws_ecs_service" "this" {
