@@ -26,6 +26,8 @@ resource "aws_vpc_security_group_ingress_rule" "clients" {
   to_port                      = 5432
   ip_protocol                  = "tcp"
   referenced_security_group_id = var.allowed_security_group_ids[count.index]
+
+  tags = merge(var.tags, { Name = "${var.name_prefix}-db" })
 }
 
 # No egress rules: the database initiates nothing. Statefulness covers replies.
