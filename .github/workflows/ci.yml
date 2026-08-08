@@ -50,6 +50,35 @@ jobs:
       - run: terraform validate
         working-directory: ${{ matrix.dir }}
 
+  # Invariant tests: ADR-0002 hardcodes the compliance-critical settings, and
+  # these assert they STAY hardcoded. Credential-free like everything else here
+  # — each suite configures the provider offline and overrides only the data
+  # sources that would call AWS (see modules/kms/tests/invariants.tftest.hcl).
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        dir:
+          - modules/kms
+          - modules/baseline
+          - modules/observability
+          - modules/network
+          - modules/s3-phi-bucket
+          - modules/rds-postgres
+          - modules/backup
+          - modules/ecs-app
+          - modules/alb
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.13.0"
+      - run: terraform init -backend=false -input=false
+        working-directory: ${{ matrix.dir }}
+      - run: terraform test
+        working-directory: ${{ matrix.dir }}
+
   tflint:
     runs-on: ubuntu-latest
     steps:
