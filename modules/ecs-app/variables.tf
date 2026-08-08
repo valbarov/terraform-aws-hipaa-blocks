@@ -105,7 +105,7 @@ variable "read_only_root_filesystem" {
 }
 
 variable "enable_execute_command" {
-  description = "Allow `aws ecs execute-command` shells into tasks. Off by default: an interactive shell in a PHI-handling container is an access event your 164.312(b) audit story must cover — if you enable it, capture session logs and say who may use it."
+  description = "Allow `aws ecs execute-command` shells into tasks. Off by default: an interactive shell in a PHI-handling container is an access event. When enabled, this block records it — session I/O goes to a CMK-encrypted log group (/ecs/<name_prefix>/exec) and the session channel is encrypted under the same key — and grants the task role the SSM messaging permissions the feature needs. What remains yours: deciding who may use it (an IAM condition on ecs:ExecuteCommand) and reading the sessions."
   type        = bool
   default     = false
 }

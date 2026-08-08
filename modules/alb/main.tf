@@ -1,5 +1,4 @@
 data "aws_caller_identity" "current" {}
-data "aws_elb_service_account" "current" {}
 
 locals {
   account_id = data.aws_caller_identity.current.account_id
@@ -76,14 +75,26 @@ resource "aws_s3_bucket_lifecycle_configuration" "access_logs" {
 }
 
 data "aws_iam_policy_document" "access_logs" {
+  # The log-delivery service principal, not the per-region ELB account ID:
+  # aws_elb_service_account is deprecated in provider v6 and errors outright in
+  # regions launched after August 2022, which would either fail the apply or
+  # leave the 164.312(b) edge audit trail undelivered. aws:SourceAccount (rather
+  # than SourceArn) keeps this free of a dependency cycle — the ALB depends on
+  # this policy, so its ARN cannot be known here.
   statement {
     sid       = "ElbLogDelivery"
     actions   = ["s3:PutObject"]
     resources = ["${aws_s3_bucket.access_logs.arn}/AWSLogs/${local.account_id}/*"]
 
     principals {
-      type        = "AWS"
-      identifiers = [data.aws_elb_service_account.current.arn]
+      type        = "Service"
+      identifiers = ["logdelivery.elasticloadbalancing.amazonaws.com"]
+    }
+
+    condition {
+      test     = "StringEquals"
+      variable = "aws:SourceAccount"
+      values   = [local.account_id]
     }
   }
 

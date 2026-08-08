@@ -1,4 +1,9 @@
 data "aws_region" "current" {}
+data "aws_caller_identity" "current" {}
+
+locals {
+  account_id = data.aws_caller_identity.current.account_id
+}
 
 resource "aws_ecs_cluster" "this" {
   name = "${var.name_prefix}-cluster"
@@ -6,6 +11,28 @@ resource "aws_ecs_cluster" "this" {
   setting {
     name  = "containerInsights"
     value = "enabled"
+  }
+
+  # An interactive shell into a PHI-handling container is an access event, so it
+  # is recorded like one: session I/O to a CMK-encrypted log group, and the
+  # session channel itself encrypted under the same key. AWS's default for
+  # ECS Exec is logging = "DEFAULT" with no channel encryption, which leaves
+  # 164.312(b) with only the ExecuteCommand API call in CloudTrail and no record
+  # of what the operator actually did once inside.
+  dynamic "configuration" {
+    for_each = var.enable_execute_command ? [1] : []
+
+    content {
+      execute_command_configuration {
+        kms_key_id = var.logs_kms_key_arn
+        logging    = "OVERRIDE"
+
+        log_configuration {
+          cloud_watch_encryption_enabled = true
+          cloud_watch_log_group_name     = aws_cloudwatch_log_group.exec[0].name
+        }
+      }
+    }
   }
 
   tags = merge(var.tags, { Name = "${var.name_prefix}-cluster" })
@@ -19,6 +46,16 @@ resource "aws_cloudwatch_log_group" "app" {
   tags = var.tags
 }
 
+resource "aws_cloudwatch_log_group" "exec" {
+  count = var.enable_execute_command ? 1 : 0
+
+  name              = "/ecs/${var.name_prefix}/exec"
+  retention_in_days = var.log_retention_days
+  kms_key_id        = var.logs_kms_key_arn
+
+  tags = var.tags
+}
+
 # ---------------------------------------------------------------------------
 # Two roles on purpose (164.312(a)(2)(i) unique identification):
 # the EXECUTION role is ECS-the-service pulling images and injecting secrets;
@@ -26,6 +63,10 @@ resource "aws_cloudwatch_log_group" "app" {
 # secrets from Secrets Manager, and ECS never holds app permissions.
 # ---------------------------------------------------------------------------
 
+# aws:SourceAccount scopes the trust to ECS acting on this account's behalf.
+# Without it the role is assumable by the ECS service principal on behalf of
+# any account that can name the role ARN — the confused-deputy shape the
+# flow-logs and Config roles already guard against elsewhere in this repo.
 data "aws_iam_policy_document" "tasks_assume" {
   statement {
     actions = ["sts:AssumeRole"]
@@ -33,6 +74,12 @@ data "aws_iam_policy_document" "tasks_assume" {
     principals {
       type        = "Service"
       identifiers = ["ecs-tasks.amazonaws.com"]
+    }
+
+    condition {
+      test     = "StringEquals"
+      variable = "aws:SourceAccount"
+      values   = [local.account_id]
     }
   }
 }
@@ -108,6 +155,45 @@ resource "aws_iam_role" "task" {
   assume_role_policy = data.aws_iam_policy_document.tasks_assume.json
 
   tags = var.tags
+}
+
+# ECS Exec runs over SSM messaging channels opened by the TASK role, and the
+# session is encrypted with the logs CMK (cluster configuration above). Without
+# both grants the feature fails at connect time rather than degrading to an
+# unlogged session — but the flag alone would otherwise look enabled and never
+# work. Attached only when the feature is on, so the task role stays empty by
+# default and least privilege survives.
+data "aws_iam_policy_document" "task_exec" {
+  #checkov:skip=CKV_AWS_356: SSM session channels are ephemeral and not addressable as ARNs; AWS's documented ECS Exec policy uses "*" here. The KMS statement below is key-scoped.
+  count = var.enable_execute_command ? 1 : 0
+
+  statement {
+    sid = "SsmSessionChannel"
+    actions = [
+      "ssmmessages:CreateControlChannel",
+      "ssmmessages:CreateDataChannel",
+      "ssmmessages:OpenControlChannel",
+      "ssmmessages:OpenDataChannel",
+    ]
+    resources = ["*"]
+  }
+
+  statement {
+    sid = "SessionKeyUse"
+    actions = [
+      "kms:Decrypt",
+      "kms:GenerateDataKey",
+    ]
+    resources = [var.logs_kms_key_arn]
+  }
+}
+
+resource "aws_iam_role_policy" "task_exec" {
+  count = var.enable_execute_command ? 1 : 0
+
+  name   = "execute-command"
+  role   = aws_iam_role.task.id
+  policy = data.aws_iam_policy_document.task_exec[0].json
 }
 
 # ---------------------------------------------------------------------------

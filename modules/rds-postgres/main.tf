@@ -1,5 +1,10 @@
+data "aws_partition" "current" {}
+data "aws_caller_identity" "current" {}
+
 locals {
   engine_major = split(".", var.engine_version)[0]
+  partition    = data.aws_partition.current.partition
+  account_id   = data.aws_caller_identity.current.account_id
 }
 
 resource "aws_db_subnet_group" "this" {
@@ -57,6 +62,8 @@ resource "aws_db_parameter_group" "this" {
   tags = var.tags
 }
 
+# aws:SourceAccount scopes the trust to RDS enhanced monitoring acting on this
+# account's behalf — the same confused-deputy guard used elsewhere in this repo.
 data "aws_iam_policy_document" "monitoring_assume" {
   statement {
     actions = ["sts:AssumeRole"]
@@ -64,6 +71,12 @@ data "aws_iam_policy_document" "monitoring_assume" {
     principals {
       type        = "Service"
       identifiers = ["monitoring.rds.amazonaws.com"]
+    }
+
+    condition {
+      test     = "StringEquals"
+      variable = "aws:SourceAccount"
+      values   = [local.account_id]
     }
   }
 }
@@ -77,13 +90,25 @@ resource "aws_iam_role" "monitoring" {
 
 resource "aws_iam_role_policy_attachment" "monitoring" {
   role       = aws_iam_role.monitoring.name
-  policy_arn = "arn:aws:iam::aws:policy/service-role/AmazonRDSEnhancedMonitoringRole"
+  policy_arn = "arn:${local.partition}:iam::aws:policy/service-role/AmazonRDSEnhancedMonitoringRole"
 }
 
-# The exported log group is created ahead of the instance so retention and
-# encryption apply from the first log line, not from a later adoption.
+# Both exported log groups are created ahead of the instance so retention and
+# encryption apply from the first log line, not from a later adoption. Every
+# stream named in enabled_cloudwatch_logs_exports below needs a group here:
+# any that RDS has to create for itself lands with AWS-owned encryption and
+# "Never expire" retention, i.e. outside the CMK boundary 164.312(a)(2)(iv)
+# draws and outside the retention convention.
 resource "aws_cloudwatch_log_group" "postgresql" {
   name              = "/aws/rds/instance/${var.name_prefix}-db/postgresql"
+  retention_in_days = var.log_retention_days
+  kms_key_id        = var.logs_kms_key_arn
+
+  tags = var.tags
+}
+
+resource "aws_cloudwatch_log_group" "upgrade" {
+  name              = "/aws/rds/instance/${var.name_prefix}-db/upgrade"
   retention_in_days = var.log_retention_days
   kms_key_id        = var.logs_kms_key_arn
 
@@ -143,5 +168,8 @@ resource "aws_db_instance" "this" {
     backup = "true" # picked up by the backup block's tag-based selection
   })
 
-  depends_on = [aws_cloudwatch_log_group.postgresql]
+  depends_on = [
+    aws_cloudwatch_log_group.postgresql,
+    aws_cloudwatch_log_group.upgrade,
+  ]
 }

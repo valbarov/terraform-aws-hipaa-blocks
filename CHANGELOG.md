@@ -4,6 +4,48 @@ All notable changes to this project are documented here.
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [SemVer](https://semver.org/)
 (single version for the whole repository, applied via git tags).
 
+## [Unreleased]
+
+### Fixed
+- `ecs-app`: ECS Exec sessions are now logged and encrypted. Enabling
+  `enable_execute_command` configures session I/O to a CMK-encrypted log group and
+  encrypts the session channel; AWS's default does neither, leaving 164.312(b) with
+  only the `ExecuteCommand` API call and no record of the session. The task role also
+  gets the SSM messaging grants the feature needs, so the flag works instead of
+  failing at connect time.
+- `rds-postgres`: the `upgrade` log group is pre-created alongside `postgresql`.
+  Previously RDS created it on first use with AWS-owned encryption and `Never expire`
+  retention — outside the CMK boundary and the retention convention.
+- `alb`: access-log delivery now grants the `logdelivery.elasticloadbalancing`
+  service principal instead of the deprecated per-region ELB account
+  (`aws_elb_service_account`), which errors in regions launched after August 2022.
+- `backup`, `rds-postgres`: managed-policy ARNs are built from
+  `data.aws_partition.current` rather than a hardcoded `arn:aws:` prefix (GovCloud).
+- `ecs-app`, `backup`, `rds-postgres`: `aws:SourceAccount` conditions added to the
+  ECS-tasks, AWS Backup, and RDS-monitoring assume-role policies, matching the
+  confused-deputy guard the flow-logs and Config roles already carried.
+- `backup`: Vault Lock documentation corrected. `enable_vault_lock` alone is
+  **governance** mode, which a principal holding
+  `backup:DeleteBackupVaultLockConfiguration` can lift — it stops accidents, not a
+  compromised administrator. The docs previously claimed the stronger property.
+
+### Added
+- `backup`: `vault_lock_changeable_for_days` opts into Vault Lock **compliance** mode,
+  which after the cooling-off window nothing can remove or shorten. Irreversible, so
+  it is a separate deliberate step.
+- `backup`: `alert_topic_arn` routes failed, aborted, and expired backup/copy/restore
+  jobs to the alert topic via EventBridge. A plan that has quietly stopped producing
+  recovery points is otherwise indistinguishable from a working one.
+- `network`: VPC endpoint policies restricting every endpoint to this account's
+  principals, plus opt-in `restrict_s3_endpoint_to_account_buckets` denying buckets
+  outside the account (ECR's image-layer bucket carved out).
+- `observability`: `enable_trail_delivery_alarm` (default on) and
+  `trail_delivery_stall_hours`. Every alarm in the block reads the trail log group, so
+  an unwired trail leaves them all green while covering nothing — this alarms on the
+  absence of delivered events, which is the only way that miswiring can be detected.
+- Invariant test suites (`terraform test`) for all nine blocks, asserting the
+  ADR-0002 hardcodes stay hardcoded. Credential-free, wired into CI as a `test` job.
+
 ## [0.2.0] - 2026-08-07
 
 ### Added

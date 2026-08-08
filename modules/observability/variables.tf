@@ -25,6 +25,23 @@ variable "alert_email" {
   default     = null
 }
 
+variable "enable_trail_delivery_alarm" {
+  description = "Alarm when no CloudTrail events reach this block's log group for trail_delivery_stall_hours. This is the watchdog on the watchdog: every other alarm here reads that log group, so if the root module never wired baseline's cloudtrail_cloudwatch_logs_* inputs to this block's outputs — or logging was stopped — they all stay green while covering nothing. Leave on unless you deliberately run this block without a trail feeding it."
+  type        = bool
+  default     = true
+}
+
+variable "trail_delivery_stall_hours" {
+  description = "Hours without a single delivered trail event before the delivery alarm fires. An account with CloudTrail enabled is never silent this long in practice, so the default is deliberately generous; lower it if you want a tighter detection window."
+  type        = number
+  default     = 6
+
+  validation {
+    condition     = var.trail_delivery_stall_hours >= 1 && var.trail_delivery_stall_hours <= 24
+    error_message = "Use between 1 and 24 hours; CloudWatch alarm periods cap at 86400 seconds."
+  }
+}
+
 variable "enable_guardduty_alerts" {
   description = "Route GuardDuty findings at or above the severity threshold to the alert topic via EventBridge."
   type        = bool

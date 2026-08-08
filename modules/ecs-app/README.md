@@ -15,10 +15,16 @@ traffic at all).
   injecting secrets) is not the task role (your app). The task role ships **empty** —
   attach your app's least-privilege policies to `task_role_name` yourself; this module
   cannot guess them and refuses to over-grant.
-- **Hardened defaults**: read-only root filesystem, ECS Exec off (an interactive shell in
-  a PHI container is an auditable access event — the variable description tells you what
-  turning it on obligates), deployment circuit breaker with auto-rollback, Container
-  Insights on, logs CMK-encrypted with six-year default retention.
+- **Hardened defaults**: read-only root filesystem, ECS Exec off, deployment circuit
+  breaker with auto-rollback, Container Insights on, logs CMK-encrypted with six-year
+  default retention.
+- **ECS Exec is audited when you turn it on** (§164.312(b)): an interactive shell in a
+  PHI container is an access event, so `enable_execute_command = true` also configures
+  session I/O logging to a CMK-encrypted group and encrypts the session channel under the
+  same key — AWS's default does neither, leaving only the `ExecuteCommand` API call in
+  CloudTrail and no record of what happened inside. The task role gets the SSM messaging
+  grants the feature needs at the same time, so the flag works rather than failing at
+  connect time. Who may use it (an IAM condition on `ecs:ExecuteCommand`) stays yours.
 
 ## Usage
 
@@ -60,15 +66,19 @@ module "app" {
 | Name | Type |
 |------|------|
 | [aws_cloudwatch_log_group.app](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/cloudwatch_log_group) | resource |
+| [aws_cloudwatch_log_group.exec](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/cloudwatch_log_group) | resource |
 | [aws_ecs_cluster.this](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/ecs_cluster) | resource |
 | [aws_ecs_service.this](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/ecs_service) | resource |
 | [aws_ecs_task_definition.this](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/ecs_task_definition) | resource |
 | [aws_iam_role.execution](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/iam_role) | resource |
 | [aws_iam_role.task](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/iam_role) | resource |
 | [aws_iam_role_policy.execution](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/iam_role_policy) | resource |
+| [aws_iam_role_policy.task_exec](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/iam_role_policy) | resource |
 | [aws_security_group.service](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/security_group) | resource |
 | [aws_vpc_security_group_ingress_rule.edge](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/vpc_security_group_ingress_rule) | resource |
+| [aws_caller_identity.current](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/data-sources/caller_identity) | data source |
 | [aws_iam_policy_document.execution](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/data-sources/iam_policy_document) | data source |
+| [aws_iam_policy_document.task_exec](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/data-sources/iam_policy_document) | data source |
 | [aws_iam_policy_document.tasks_assume](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/data-sources/iam_policy_document) | data source |
 | [aws_region.current](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/data-sources/region) | data source |
 
@@ -84,7 +94,7 @@ module "app" {
 | container\_port | Port the application listens on. | `number` | `8080` | no |
 | cpu | Task CPU units (Fargate sizes: 256, 512, 1024, ...). | `number` | `512` | no |
 | desired\_count | Number of task replicas. The floor of 2 keeps the service alive through single-AZ impairment and deployments. | `number` | `2` | no |
-| enable\_execute\_command | Allow `aws ecs execute-command` shells into tasks. Off by default: an interactive shell in a PHI-handling container is an access event your 164.312(b) audit story must cover — if you enable it, capture session logs and say who may use it. | `bool` | `false` | no |
+| enable\_execute\_command | Allow `aws ecs execute-command` shells into tasks. Off by default: an interactive shell in a PHI-handling container is an access event. When enabled, this block records it — session I/O goes to a CMK-encrypted log group (/ecs/<name\_prefix>/exec) and the session channel is encrypted under the same key — and grants the task role the SSM messaging permissions the feature needs. What remains yours: deciding who may use it (an IAM condition on ecs:ExecuteCommand) and reading the sessions. | `bool` | `false` | no |
 | environment | Plain environment variables (name => value). NEVER put secrets here — env vars appear in DescribeTaskDefinition output and console; use `secrets` instead. | `map(string)` | `{}` | no |
 | ingress\_security\_group\_id | Security group allowed to reach container\_port (the alb block's SG). Null for workers, which accept no inbound traffic at all. | `string` | `null` | no |
 | log\_retention\_days | Retention for container logs. Defaults to six years — the documentation-retention convention (see docs/hipaa-principles.md §3). | `number` | `2192` | no |
@@ -115,5 +125,5 @@ module "app" {
 | 164.312(a)(1) | Access control | Required | Private-tier placement, no public IP (hardcoded), inbound only from the designated edge SG or nothing | The task role's policies — the app's own access scope is yours to write minimally |
 | 164.312(a)(2)(i) | Unique user identification | Required | Distinct execution and task roles; per-service identity, no shared instance profile | Human access identities (SSO), and app-internal user identity |
 | 164.312(d) | Authentication | Required | Secrets injected at start from Secrets Manager; credentials never in env-var plaintext, state, or console | Secret rotation cadence; how the app authenticates its own users |
-| 164.312(b) | Audit controls | Required | Container stdout/stderr to a CMK-encrypted group, six-year default retention; Container Insights metrics | **What the app logs** — PHI leaking into application logs is the classic violation this module cannot prevent |
+| 164.312(b) | Audit controls | Required | Container stdout/stderr to a CMK-encrypted group, six-year default retention; Container Insights metrics; ECS Exec session I/O logged and channel-encrypted when enabled | **What the app logs** — PHI leaking into application logs is the classic violation this module cannot prevent; reading exec sessions and scoping who may open one |
 | 164.308(a)(5)(ii)(B) | Protection from malicious software | Required | No consumer-managed nodes to patch (Fargate); read-only root filesystem resists runtime tampering | Image hygiene: base image updates, vulnerability scanning (ECR scan-on-push), dependency patching |
