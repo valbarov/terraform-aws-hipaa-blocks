@@ -36,6 +36,13 @@ variable "backup_retention_period" {
 
 Rationale and objection-handling: [ADR-0002](decisions/0002-hardcoded-compliance-invariants.md).
 
+One sanctioned exception: blocks whose invariants deliberately obstruct `terraform destroy`
+(deletion protection, final snapshots, non-force-destroyable buckets and vaults) carry a
+single `test_mode` flag, default `false`, that lifts the destroy friction — and only the
+destroy friction — for ephemeral test stacks. It never touches encryption, TLS, public-access
+or audit controls, it refuses to combine with Object Lock / Vault Lock, and the invariant
+tests pin both its default and its effect. Rationale: [ADR-0005](decisions/0005-test-mode.md).
+
 ## 3. Flat wiring
 
 - Blocks never call other blocks (`module` blocks inside `modules/*` are forbidden).

@@ -84,6 +84,41 @@ run "compliance_mode_is_reachable_when_asked_for" {
 # S3 needs its own pair of managed policies, at the policy root rather than
 # under service-role/. Without them a tagged bucket is selected by the plan and
 # then fails every job — silently losing the s3-phi-bucket block's coverage.
+# ADR-0005: destroy friction is the default; test_mode is the single sanctioned
+# escape hatch, and it must refuse to combine with the lock built to stop it.
+run "destroy_friction_holds_by_default_and_test_mode_lifts_it" {
+  command = plan
+
+  assert {
+    condition     = var.test_mode == false && !aws_backup_vault.this.force_destroy
+    error_message = "force_destroy must stay off outside test_mode: recovery points must never be deletable as a side effect of destroy (ADR-0005)."
+  }
+}
+
+run "test_mode_makes_destroy_clean" {
+  command = plan
+
+  variables {
+    test_mode = true
+  }
+
+  assert {
+    condition     = aws_backup_vault.this.force_destroy
+    error_message = "test_mode must force-destroy the vault, or destroy blocks on any recovery point the schedules produced (ADR-0005)."
+  }
+}
+
+run "test_mode_refuses_vault_lock" {
+  command = plan
+
+  variables {
+    test_mode         = true
+    enable_vault_lock = true
+  }
+
+  expect_failures = [var.test_mode]
+}
+
 run "the_backup_role_can_actually_back_up_s3" {
   command = plan
 

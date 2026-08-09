@@ -108,6 +108,12 @@ variable "iam_database_authentication" {
   default     = false
 }
 
+variable "test_mode" {
+  description = "Ephemeral test stacks ONLY — never with real PHI. Inverts the deliberate destroy friction (deletion protection off, no final snapshot, automated backups deleted with the instance) so `terraform destroy` removes everything cleanly. In exchange the instance has NO recovery path after deletion, which is why this is one loudly named flag rather than three separate toggles (ADR-0005)."
+  type        = bool
+  default     = false
+}
+
 variable "tags" {
   description = "Tags merged into every taggable resource. Note: the instance is tagged backup=true so the backup block's tag-based selection picks it up."
   type        = map(string)

@@ -49,6 +49,8 @@ module "alb" {
   certificate_arn   = var.certificate_arn
   target_port       = var.container_port
 
+  test_mode = var.test_mode
+
   tags = var.tags
 }
 
@@ -92,6 +94,8 @@ module "db" {
   kms_key_arn                = module.kms.key_arns["data"]
   logs_kms_key_arn           = module.kms.key_arns["logs"]
 
+  test_mode = var.test_mode
+
   tags = var.tags
 }
 
@@ -100,6 +104,7 @@ module "backup" {
 
   name_prefix = var.name_prefix
   kms_key_arn = module.kms.key_arns["backup"]
+  test_mode   = var.test_mode
 
   # Point this at the account-baseline stack's observability topic so failed
   # backup jobs page someone. The topic lives in that stack (deployed once per

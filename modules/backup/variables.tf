@@ -77,6 +77,17 @@ variable "cross_region_destination_vault_arn" {
   default     = null
 }
 
+variable "test_mode" {
+  description = "Ephemeral test stacks ONLY — never production. Sets force_destroy on the vault so `terraform destroy` deletes any recovery points the schedules produced along with it. In exchange destroy erases every backup unrecoverably (ADR-0005). Incompatible with enable_vault_lock: a locked vault exists to prevent exactly that deletion."
+  type        = bool
+  default     = false
+
+  validation {
+    condition     = !(var.test_mode && var.enable_vault_lock)
+    error_message = "test_mode force-destroys the vault and its recovery points; Vault Lock exists to prevent exactly that. Disable one of the two."
+  }
+}
+
 variable "tags" {
   description = "Tags merged into every taggable resource."
   type        = map(string)

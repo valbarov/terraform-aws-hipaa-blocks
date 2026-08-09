@@ -48,6 +48,28 @@ run "container_logs_are_cmk_encrypted_and_retained" {
   }
 }
 
+# Regression guard, same shape as rds-postgres: any log group an AWS feature
+# creates for itself arrives with AWS-owned encryption, its own retention, and
+# no state entry — so it survives destroy as a leftover. Container Insights is
+# the one such producer in this block, and its group name is AWS's fixed
+# convention tied to the cluster name.
+run "container_insights_group_is_managed_not_improvised" {
+  command = plan
+
+  assert {
+    condition     = aws_cloudwatch_log_group.container_insights.name == "/aws/ecs/containerinsights/${aws_ecs_cluster.this.name}/performance"
+    error_message = "The pre-created Container Insights group must match AWS's fixed naming for the cluster, or the feature creates its own outside the CMK boundary and outside state."
+  }
+
+  assert {
+    condition = (
+      aws_cloudwatch_log_group.container_insights.kms_key_id == var.logs_kms_key_arn &&
+      aws_cloudwatch_log_group.container_insights.retention_in_days == var.log_retention_days
+    )
+    error_message = "The Container Insights group must carry the logs CMK and the configured retention, like every other log group in this repo."
+  }
+}
+
 # The execution role is ECS-the-service; the task role is the application.
 # Collapsing them would let the app read its own injected secrets directly.
 run "execution_and_task_identities_stay_separate" {

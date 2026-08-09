@@ -4,3 +4,7 @@ vpc_cidr        = "10.20.0.0/16"
 certificate_arn = "arn:aws:acm:us-east-1:123456789012:certificate/00000000-0000-0000-0000-000000000000"
 container_image = "123456789012.dkr.ecr.us-east-1.amazonaws.com/myapp:1.0.0"
 container_port  = 8080
+
+# Ephemeral test runs ONLY — never with real PHI. Lets `terraform destroy`
+# tear the stack down cleanly (ADR-0005).
+# test_mode = true

@@ -101,6 +101,26 @@ run "the_edge_takes_two_steps_to_delete" {
     condition     = var.enable_deletion_protection
     error_message = "Deletion protection defaults on: deleting the edge of a PHI service should take two deliberate steps."
   }
+
+  assert {
+    condition     = var.test_mode == false && !aws_s3_bucket.access_logs.force_destroy && aws_lb.this.enable_deletion_protection
+    error_message = "Destroy friction (deletion protection, access-log retention) must hold outside test_mode (ADR-0005)."
+  }
+}
+
+# ADR-0005: test_mode must override enable_deletion_protection too — otherwise
+# a test stack with the (compliant) default still blocks destroy.
+run "test_mode_makes_destroy_clean" {
+  command = plan
+
+  variables {
+    test_mode = true
+  }
+
+  assert {
+    condition     = !aws_lb.this.enable_deletion_protection && aws_s3_bucket.access_logs.force_destroy
+    error_message = "test_mode must disable deletion protection and force-destroy the access-log bucket together; a partial unlock still blocks destroy (ADR-0005)."
+  }
 }
 
 # WAF is optional, but when it is on its decisions are 164.312(b) evidence and

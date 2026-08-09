@@ -144,10 +144,15 @@ resource "aws_db_instance" "this" {
 
   parameter_group_name = aws_db_parameter_group.this.name
 
-  backup_retention_period   = var.backup_retention_period
-  delete_automated_backups  = false
-  deletion_protection       = true # not a variable: 164.312(c)(1) — deleting PHI requires two deliberate steps
-  skip_final_snapshot       = false
+  backup_retention_period = var.backup_retention_period
+
+  # The next three lines are 164.312(c)(1): deleting PHI takes two deliberate
+  # steps and always leaves a recovery path. They are not individual variables
+  # (ADR-0002); test_mode is the single sanctioned exception (ADR-0005) and
+  # inverts all three at once, loudly.
+  delete_automated_backups  = var.test_mode
+  deletion_protection       = !var.test_mode
+  skip_final_snapshot       = var.test_mode
   final_snapshot_identifier = "${var.name_prefix}-db-final"
   copy_tags_to_snapshot     = true
 

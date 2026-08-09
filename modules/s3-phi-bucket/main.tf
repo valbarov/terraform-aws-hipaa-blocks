@@ -17,7 +17,8 @@ resource "aws_s3_bucket" "access_logs" {
   #checkov:skip=CKV_AWS_18: this IS the access-log bucket; logging it into itself would recurse
   #checkov:skip=CKV_AWS_144: cross-region replication of access logs adds cost, not control
   #checkov:skip=CKV2_AWS_62: no event consumers exist; a notification without a subscriber is not a control
-  bucket = "${local.bucket_name}-access-logs"
+  bucket        = "${local.bucket_name}-access-logs"
+  force_destroy = var.test_mode # ADR-0005: false outside ephemeral test stacks
 
   tags = merge(var.tags, { Name = "${local.bucket_name}-access-logs" })
 }
@@ -130,7 +131,8 @@ resource "aws_s3_bucket_policy" "access_logs" {
 resource "aws_s3_bucket" "this" {
   #checkov:skip=CKV_AWS_144: cross-region PHI replication is a deliberate risk-analysis decision (data residency, second-region BAA scope) — planned as an opt-in in the roadmap, not a silent default
   #checkov:skip=CKV2_AWS_62: event wiring belongs to the consumer's pipeline (Shape B/C); a notification without a subscriber is not a control
-  bucket = local.bucket_name
+  bucket        = local.bucket_name
+  force_destroy = var.test_mode # ADR-0005: false outside ephemeral test stacks
 
   object_lock_enabled = var.object_lock_enabled
 

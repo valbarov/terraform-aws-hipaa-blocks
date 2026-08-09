@@ -36,6 +36,23 @@ resource "aws_ecs_cluster" "this" {
   }
 
   tags = merge(var.tags, { Name = "${var.name_prefix}-cluster" })
+
+  depends_on = [aws_cloudwatch_log_group.container_insights]
+}
+
+# Container Insights (enabled on the cluster above) writes performance events
+# to a log group it otherwise creates for itself — with AWS-owned encryption
+# and its own retention, outside the CMK boundary 164.312(a)(2)(iv) draws, and
+# left behind by destroy because it never enters state. Pre-created for the
+# same reason as the rds-postgres block's exported log groups: encryption,
+# retention, and lifecycle stay Terraform-owned. The name is AWS's fixed
+# convention for the feature and must track the cluster name above.
+resource "aws_cloudwatch_log_group" "container_insights" {
+  name              = "/aws/ecs/containerinsights/${var.name_prefix}-cluster/performance"
+  retention_in_days = var.log_retention_days
+  kms_key_id        = var.logs_kms_key_arn
+
+  tags = var.tags
 }
 
 resource "aws_cloudwatch_log_group" "app" {

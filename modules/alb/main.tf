@@ -15,7 +15,8 @@ resource "aws_s3_bucket" "access_logs" {
   #checkov:skip=CKV_AWS_18: this IS the access-log bucket; logging it into itself would recurse
   #checkov:skip=CKV_AWS_144: cross-region replication of edge access logs adds cost, not control
   #checkov:skip=CKV2_AWS_62: no event consumers exist; a notification without a subscriber is not a control
-  bucket = "${var.name_prefix}-alb-logs-${local.account_id}"
+  bucket        = "${var.name_prefix}-alb-logs-${local.account_id}"
+  force_destroy = var.test_mode # ADR-0005: false outside ephemeral test stacks
 
   tags = merge(var.tags, { Name = "${var.name_prefix}-alb-logs" })
 }
@@ -173,7 +174,9 @@ resource "aws_lb" "this" {
   security_groups    = [aws_security_group.alb.id]
 
   drop_invalid_header_fields = true # not a variable: malformed-header smuggling is not a feature
-  enable_deletion_protection = var.enable_deletion_protection
+
+  # ADR-0005: test_mode overrides the (compliant) default so a test stack can be destroyed.
+  enable_deletion_protection = var.test_mode ? false : var.enable_deletion_protection
 
   access_logs {
     bucket  = aws_s3_bucket.access_logs.id

@@ -86,6 +86,12 @@ variable "access_logs_expiration_days" {
   }
 }
 
+variable "test_mode" {
+  description = "Ephemeral test stacks ONLY — never production. Turns deletion protection off regardless of enable_deletion_protection and sets force_destroy on the access-log bucket, so `terraform destroy` removes the edge and its 164.312(b) access logs cleanly and unrecoverably (ADR-0005)."
+  type        = bool
+  default     = false
+}
+
 variable "tags" {
   description = "Tags merged into every taggable resource."
   type        = map(string)

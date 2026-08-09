@@ -66,6 +66,32 @@ run "deletion_takes_two_deliberate_steps" {
     condition     = aws_db_instance.this.delete_automated_backups == false
     error_message = "Automated backups must survive instance deletion (164.308(a)(7)(ii)(A))."
   }
+
+  assert {
+    condition     = var.test_mode == false
+    error_message = "test_mode must default to false: destroy friction is the production default (ADR-0005)."
+  }
+}
+
+# ADR-0005: the single sanctioned escape hatch. It must invert all three
+# deletion frictions at once — a flag that removes only part of them leaves
+# destroy blocked anyway, and gets worked around by hand-editing state or the
+# console, which is worse than the flag existing.
+run "test_mode_makes_destroy_clean" {
+  command = plan
+
+  variables {
+    test_mode = true
+  }
+
+  assert {
+    condition = (
+      aws_db_instance.this.deletion_protection == false &&
+      aws_db_instance.this.skip_final_snapshot == true &&
+      aws_db_instance.this.delete_automated_backups == true
+    )
+    error_message = "test_mode must remove all three deletion frictions together (ADR-0005); a partial unlock still blocks destroy."
+  }
 }
 
 run "engines_stay_patched" {

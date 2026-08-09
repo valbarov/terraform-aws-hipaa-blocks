@@ -53,5 +53,7 @@ module "baseline" {
 
   # enable_s3_data_events = true # object-level PHI access audit; per-event cost
 
+  test_mode = var.test_mode
+
   tags = var.tags
 }
