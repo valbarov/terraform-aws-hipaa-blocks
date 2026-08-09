@@ -71,6 +71,12 @@ variable "iam_password_max_age_days" {
   }
 }
 
+variable "test_mode" {
+  description = "Ephemeral test stacks ONLY — never on a production account. Sets force_destroy on the audit bucket so `terraform destroy` removes the trail's and Config's delivered objects with it. In exchange destroy erases the account's 164.312(b) audit trail unrecoverably (ADR-0005)."
+  type        = bool
+  default     = false
+}
+
 variable "tags" {
   description = "Tags merged into every taggable resource."
   type        = map(string)

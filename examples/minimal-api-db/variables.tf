@@ -32,6 +32,12 @@ variable "container_port" {
   default     = 8080
 }
 
+variable "test_mode" {
+  description = "Ephemeral test runs ONLY — never with real PHI. Lets `terraform destroy` remove the whole stack cleanly: RDS deletion protection and final snapshot off, buckets and backup vault force-destroyed. See docs/decisions/0005-test-mode.md."
+  type        = bool
+  default     = false
+}
+
 variable "tags" {
   description = "Tags applied to everything."
   type        = map(string)

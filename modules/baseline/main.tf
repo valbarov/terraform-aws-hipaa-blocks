@@ -23,7 +23,8 @@ resource "aws_s3_bucket" "audit" {
   #checkov:skip=CKV_AWS_18: this IS the audit destination; access-logging it into itself (or a third bucket, recursively) adds no control — object-level audit comes via CloudTrail
   #checkov:skip=CKV_AWS_144: cross-region replication of the trail is a multi-account/organization pattern; log-file validation covers integrity here
   #checkov:skip=CKV2_AWS_62: no event consumers exist; a notification without a subscriber is not a control
-  bucket = "${var.name_prefix}-audit-${local.account_id}"
+  bucket        = "${var.name_prefix}-audit-${local.account_id}"
+  force_destroy = var.test_mode # ADR-0005: false outside ephemeral test stacks
 
   tags = merge(var.tags, { Name = "${var.name_prefix}-audit" })
 }

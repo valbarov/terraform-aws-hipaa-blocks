@@ -30,6 +30,19 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
   compromised administrator. The docs previously claimed the stronger property.
 
 ### Added
+- `test_mode` (default `false`) on every block whose invariants deliberately obstruct
+  `terraform destroy`: `rds-postgres` (deletion protection, final snapshot, retained
+  automated backups), `s3-phi-bucket`, `baseline`, and `alb` (bucket `force_destroy`,
+  ALB deletion protection), and `backup` (vault `force_destroy`). One loudly named
+  flag per block lifts the destroy friction — and nothing else — so an ephemeral test
+  stack tears down cleanly with no manual steps. Refuses to combine with Object
+  Lock / Vault Lock at plan time; pinned in both directions by the invariant tests;
+  rationale in ADR-0005. Wired through all three examples as `test_mode`.
+- `ecs-app`: the Container Insights performance log group
+  (`/aws/ecs/containerinsights/<cluster>/performance`) is pre-created like the
+  rds-postgres exported log groups. Previously CloudWatch created it on first
+  delivery with AWS-owned encryption and service-default retention — outside the
+  CMK boundary — and, being outside state, it survived destroy as a leftover.
 - `backup`: `vault_lock_changeable_for_days` opts into Vault Lock **compliance** mode,
   which after the cooling-off window nothing can remove or shorten. Irreversible, so
   it is a separate deliberate step.

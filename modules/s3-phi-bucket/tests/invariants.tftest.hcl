@@ -113,6 +113,43 @@ run "versioning_and_logging_are_on_by_default" {
   }
 }
 
+# ADR-0005: destroy friction is the default; test_mode is the single sanctioned
+# escape hatch and must cover both buckets, or destroy still blocks on one.
+run "destroy_friction_holds_by_default_and_test_mode_lifts_it" {
+  command = plan
+
+  assert {
+    condition     = var.test_mode == false && !aws_s3_bucket.this.force_destroy && !aws_s3_bucket.access_logs.force_destroy
+    error_message = "force_destroy must stay off outside test_mode: emptying a PHI bucket on destroy must never be the default (ADR-0005)."
+  }
+}
+
+run "test_mode_makes_destroy_clean" {
+  command = plan
+
+  variables {
+    test_mode = true
+  }
+
+  assert {
+    condition     = aws_s3_bucket.this.force_destroy && aws_s3_bucket.access_logs.force_destroy
+    error_message = "test_mode must set force_destroy on both buckets; a partial unlock still blocks destroy (ADR-0005)."
+  }
+}
+
+# A force-destroyable bucket with Object Lock is a contradiction; the module
+# must refuse the combination at plan time rather than fail at destroy time.
+run "test_mode_refuses_object_lock" {
+  command = plan
+
+  variables {
+    test_mode           = true
+    object_lock_enabled = true
+  }
+
+  expect_failures = [var.test_mode]
+}
+
 run "the_bucket_opts_into_backup_coverage" {
   command = plan
 

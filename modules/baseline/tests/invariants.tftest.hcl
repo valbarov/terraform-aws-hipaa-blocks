@@ -70,6 +70,25 @@ run "the_audit_bucket_has_no_public_path_and_no_plaintext_path" {
     condition     = one(aws_s3_bucket_versioning.audit.versioning_configuration).status == "Enabled"
     error_message = "Versioning on the audit bucket is part of 164.312(c)(1) integrity."
   }
+
+  assert {
+    condition     = var.test_mode == false && !aws_s3_bucket.audit.force_destroy
+    error_message = "force_destroy must stay off outside test_mode: deleting the audit trail with the stack must never be the default (ADR-0005)."
+  }
+}
+
+# ADR-0005: the single sanctioned escape hatch for ephemeral test accounts.
+run "test_mode_makes_destroy_clean" {
+  command = plan
+
+  variables {
+    test_mode = true
+  }
+
+  assert {
+    condition     = aws_s3_bucket.audit.force_destroy
+    error_message = "test_mode must set force_destroy on the audit bucket, or destroy blocks on the trail's delivered objects (ADR-0005)."
+  }
 }
 
 run "account_wide_hardening_is_applied" {

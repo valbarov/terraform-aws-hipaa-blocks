@@ -60,6 +60,17 @@ variable "access_logs_expiration_days" {
   }
 }
 
+variable "test_mode" {
+  description = "Ephemeral test stacks ONLY — never with real PHI. Sets force_destroy on both buckets so `terraform destroy` empties them (all versions and delete markers) and removes them cleanly. In exchange destroy erases every object and its version history unrecoverably (ADR-0005). Incompatible with object_lock_enabled: locked objects cannot be force-destroyed."
+  type        = bool
+  default     = false
+
+  validation {
+    condition     = !(var.test_mode && var.object_lock_enabled)
+    error_message = "test_mode force-destroys the bucket; Object Lock exists to prevent exactly that deletion. Disable one of the two."
+  }
+}
+
 variable "tags" {
   description = "Tags merged into every taggable resource."
   type        = map(string)

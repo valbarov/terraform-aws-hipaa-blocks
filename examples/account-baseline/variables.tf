@@ -16,6 +16,12 @@ variable "alert_email" {
   default     = null
 }
 
+variable "test_mode" {
+  description = "Ephemeral test accounts ONLY — never a production account. Sets force_destroy on the audit bucket so `terraform destroy` removes the delivered trail with it. See docs/decisions/0005-test-mode.md."
+  type        = bool
+  default     = false
+}
+
 variable "tags" {
   description = "Tags applied to everything."
   type        = map(string)

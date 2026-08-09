@@ -7,8 +7,9 @@ locals {
 }
 
 resource "aws_backup_vault" "this" {
-  name        = "${var.name_prefix}-vault"
-  kms_key_arn = var.kms_key_arn
+  name          = "${var.name_prefix}-vault"
+  kms_key_arn   = var.kms_key_arn
+  force_destroy = var.test_mode # ADR-0005: deletes recovery points with the vault; false outside ephemeral test stacks
 
   tags = merge(var.tags, { Name = "${var.name_prefix}-vault" })
 }

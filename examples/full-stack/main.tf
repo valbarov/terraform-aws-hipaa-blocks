@@ -52,6 +52,8 @@ module "alb" {
   enable_waf           = true # internet-facing PHI API: managed WAF rules on
   waf_logs_kms_key_arn = module.kms.key_arns["logs"]
 
+  test_mode = var.test_mode
+
   tags = var.tags
 }
 
@@ -94,6 +96,8 @@ module "db" {
   kms_key_arn                = module.kms.key_arns["data"]
   logs_kms_key_arn           = module.kms.key_arns["logs"]
 
+  test_mode = var.test_mode
+
   tags = var.tags
 }
 
@@ -103,6 +107,8 @@ module "documents" {
   name_prefix    = var.name_prefix
   bucket_purpose = "documents"
   kms_key_arn    = module.kms.key_arns["data"]
+
+  test_mode = var.test_mode
 
   tags = var.tags
 }
@@ -118,6 +124,8 @@ module "backup" {
   # account), so pass its ARN in as a variable or read it from remote state:
   #   alert_topic_arn = data.terraform_remote_state.account.outputs.sns_topic_arn
   # Left unset here only because the examples deploy independently.
+
+  test_mode = var.test_mode
 
   tags = var.tags
 }
