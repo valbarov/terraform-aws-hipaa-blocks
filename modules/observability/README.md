@@ -36,14 +36,14 @@ Deploy once per account alongside `baseline` (see `examples/account-baseline`).
 
 ```hcl
 module "observability" {
-  source           = "github.com/valbarov/hipaa-aws-blocks//modules/observability?ref=v0.2.0"
+  source           = "github.com/valbarov/terraform-aws-hipaa-blocks//modules/observability?ref=v0.3.0"
   name_prefix      = "acme"
   logs_kms_key_arn = module.kms.key_arns["logs"]
   alert_email      = "security@example.com" # or subscribe your pager to sns_topic_arn
 }
 
 module "baseline" {
-  source           = "github.com/valbarov/hipaa-aws-blocks//modules/baseline?ref=v0.2.0"
+  source           = "github.com/valbarov/terraform-aws-hipaa-blocks//modules/baseline?ref=v0.3.0"
   name_prefix      = "acme"
   logs_kms_key_arn = module.kms.key_arns["logs"]
 

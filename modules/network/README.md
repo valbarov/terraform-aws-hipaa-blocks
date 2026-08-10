@@ -29,7 +29,7 @@ buckets may need carve-outs of their own.
 
 ```hcl
 module "network" {
-  source                = "github.com/valbarov/hipaa-aws-blocks//modules/network?ref=v0.2.0"
+  source                = "github.com/valbarov/terraform-aws-hipaa-blocks//modules/network?ref=v0.3.0"
   name_prefix           = "myapp"
   vpc_cidr              = "10.20.0.0/16"
   az_count              = 2
