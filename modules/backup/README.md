@@ -32,7 +32,8 @@ read recovery points — blast-radius separation, same logic as the kms block's 
 
 ```hcl
 module "backup" {
-  source      = "github.com/valbarov/terraform-aws-hipaa-blocks//modules/backup?ref=v0.3.0"
+  source      = "valbarov/hipaa-blocks/aws//modules/backup"
+  version     = "0.3.0"
   name_prefix = "myapp"
   kms_key_arn = module.kms.key_arns["backup"]
 }

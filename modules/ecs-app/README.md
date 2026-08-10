@@ -30,7 +30,8 @@ traffic at all).
 
 ```hcl
 module "app" {
-  source             = "github.com/valbarov/terraform-aws-hipaa-blocks//modules/ecs-app?ref=v0.3.0"
+  source             = "valbarov/hipaa-blocks/aws//modules/ecs-app"
+  version            = "0.3.0"
   name_prefix        = "myapp"
   vpc_id             = module.network.vpc_id
   private_subnet_ids = module.network.private_subnet_ids

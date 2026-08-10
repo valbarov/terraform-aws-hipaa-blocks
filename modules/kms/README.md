@@ -17,7 +17,8 @@ cosmetics.
 
 ```hcl
 module "kms" {
-  source      = "github.com/valbarov/terraform-aws-hipaa-blocks//modules/kms?ref=v0.3.0"
+  source      = "valbarov/hipaa-blocks/aws//modules/kms"
+  version     = "0.3.0"
   name_prefix = "myapp"
 
   key_admin_arns = ["arn:aws:iam::123456789012:role/security-admins"] # optional

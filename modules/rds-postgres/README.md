@@ -22,7 +22,8 @@ Encrypted PostgreSQL for PHI, private by construction.
 
 ```hcl
 module "db" {
-  source                     = "github.com/valbarov/terraform-aws-hipaa-blocks//modules/rds-postgres?ref=v0.3.0"
+  source                     = "valbarov/hipaa-blocks/aws//modules/rds-postgres"
+  version                    = "0.3.0"
   name_prefix                = "myapp"
   vpc_id                     = module.network.vpc_id
   data_subnet_ids            = module.network.data_subnet_ids

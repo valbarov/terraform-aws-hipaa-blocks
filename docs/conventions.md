@@ -59,7 +59,8 @@ To build your stack: copy the closest `examples/*` directory into your repositor
 root module, delete the blocks your shape doesn't need, and pin the module sources:
 
 ```hcl
-source = "github.com/valbarov/terraform-aws-hipaa-blocks//modules/network?ref=v0.3.0"
+source = "valbarov/hipaa-blocks/aws//modules/network"
+version = "0.3.0"
 ```
 
 No wrapper module, no Terragrunt, no generator. The examples are the composition
@@ -88,5 +89,6 @@ No row may claim a safeguard is fully satisfied by code; the last column is neve
 
 ## 6. Versioning
 
-One semver for the whole repository via git tags (`v0.1.0`). Consumers pin `?ref=`.
+One semver for the whole repository via git tags (`v0.1.0`). Consumers pin a registry
+`version` (or `?ref=` on git sources).
 Breaking a module's input/output surface is a major bump even if only one block changed.

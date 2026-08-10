@@ -19,7 +19,8 @@ provider "aws" {
 #
 # In-repo examples use relative sources so they validate offline; in your
 # copy, pin instead:
-#   source = "github.com/valbarov/terraform-aws-hipaa-blocks//modules/kms?ref=v0.3.0"
+#   source = "valbarov/hipaa-blocks/aws//modules/kms"
+#   version = "0.3.0"
 
 module "kms" {
   source = "../../modules/kms"
