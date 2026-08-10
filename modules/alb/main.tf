@@ -167,6 +167,7 @@ resource "aws_security_group" "alb" {
 
 resource "aws_lb" "this" {
   #checkov:skip=CKV2_AWS_76: WAF is an explicit cost flag (enable_waf); when on, KnownBadInputs includes the Log4j AMR protections
+  #checkov:skip=CKV_AWS_150: deletion protection IS on by default — checkov cannot evaluate the test_mode conditional. It is false only under the ADR-0005 test-mode flag or an explicit enable_deletion_protection = false, both pinned by the invariant tests
   name               = "${var.name_prefix}-alb"
   load_balancer_type = "application"
   internal           = false
