@@ -239,8 +239,8 @@
       "Effect": "Allow",
       "Action": "s3:*",
       "Resource": [
-        "arn:aws:s3:::PREFIX-*",
-        "arn:aws:s3:::PREFIX-*/*"
+        "arn:aws:s3:::hipaa-test-*",
+        "arn:aws:s3:::hipaa-test-*/*"
       ]
     },
     {

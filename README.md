@@ -93,6 +93,29 @@ Before deploying anything that will touch PHI:
 - **No third-party module dependencies.** Every resource is first-party HCL you can read and
   audit. ([ADR-0003](docs/decisions/0003-no-community-module-dependencies.md))
 
+## Testing on a real AWS account
+
+Use a **dedicated sandbox account**: `account-baseline` claims one-per-account resources
+(Config recorder, GuardDuty detector, Security Hub) and mutates account-wide settings, so
+it collides with anything already living in the account.
+
+1. **Create a scoped deployer identity.** [`docs/testing/`](docs/testing/) ships two
+   ready-to-attach IAM policies with the strict-minimal permissions the blocks need
+   (resource-scoped to the `hipaa-test-*` name prefix — adjust if you deploy under
+   another `name_prefix`).
+2. **Deploy with `test_mode = true`** in your (gitignored) `terraform.tfvars`. The blocks
+   deliberately obstruct `terraform destroy` — RDS deletion protection and final
+   snapshots, buckets and a backup vault that refuse to delete while non-empty. The
+   `test_mode` flag ([ADR-0005](docs/decisions/0005-test-mode.md)) lifts exactly that
+   friction and nothing else, so a test stack tears down cleanly with one
+   `terraform destroy`. It defaults to `false`, is pinned there by tests, and must never
+   be set on a stack holding real PHI.
+3. Stacks deployed *without* `test_mode` need the manual teardown steps in
+   [`docs/testing/destroy-cleanup.sh`](docs/testing/destroy-cleanup.sh).
+
+Every block also carries offline invariant tests pinning its hardcoded controls — run
+them with `terraform test` inside any `modules/*` directory; no credentials needed.
+
 ## Requirements
 
 - Terraform >= 1.9

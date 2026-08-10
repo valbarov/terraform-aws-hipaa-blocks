@@ -20,13 +20,13 @@
         "iam:TagRole",
         "iam:UntagRole"
       ],
-      "Resource": "arn:aws:iam::*:role/PREFIX-*"
+      "Resource": "arn:aws:iam::*:role/hipaa-test-*"
     },
     {
       "Sid": "PassProjectRolesToServices",
       "Effect": "Allow",
       "Action": "iam:PassRole",
-      "Resource": "arn:aws:iam::*:role/PREFIX-*",
+      "Resource": "arn:aws:iam::*:role/hipaa-test-*",
       "Condition": {
         "StringEquals": {
           "iam:PassedToService": [
