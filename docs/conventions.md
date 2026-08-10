@@ -59,7 +59,7 @@ To build your stack: copy the closest `examples/*` directory into your repositor
 root module, delete the blocks your shape doesn't need, and pin the module sources:
 
 ```hcl
-source = "github.com/valbarov/hipaa-aws-blocks//modules/network?ref=v0.2.0"
+source = "github.com/valbarov/terraform-aws-hipaa-blocks//modules/network?ref=v0.3.0"
 ```
 
 No wrapper module, no Terragrunt, no generator. The examples are the composition

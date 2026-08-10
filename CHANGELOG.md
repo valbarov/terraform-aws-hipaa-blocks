@@ -6,6 +6,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-08-09
+
 ### Fixed
 - `ecs-app`: ECS Exec sessions are now logged and encrypted. Enabling
   `enable_execute_command` configures session I/O to a CMK-encrypted log group and

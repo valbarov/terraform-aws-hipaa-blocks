@@ -1,4 +1,6 @@
-# hipaa-aws-blocks
+# terraform-aws-hipaa-blocks
+
+[![ci](https://github.com/valbarov/terraform-aws-hipaa-blocks/actions/workflows/ci.yml/badge.svg)](https://github.com/valbarov/terraform-aws-hipaa-blocks/actions/workflows/ci.yml)
 
 Composable Terraform blocks for building HIPAA-eligible application infrastructure on AWS.
 
@@ -60,12 +62,12 @@ copy it into your own repository as your root module, and delete the blocks you 
 
 ```hcl
 module "kms" {
-  source      = "github.com/valbarov/hipaa-aws-blocks//modules/kms?ref=v0.2.0"
+  source      = "github.com/valbarov/terraform-aws-hipaa-blocks//modules/kms?ref=v0.3.0"
   name_prefix = "myapp"
 }
 
 module "network" {
-  source                = "github.com/valbarov/hipaa-aws-blocks//modules/network?ref=v0.2.0"
+  source                = "github.com/valbarov/terraform-aws-hipaa-blocks//modules/network?ref=v0.3.0"
   name_prefix           = "myapp"
   flow_logs_kms_key_arn = module.kms.key_arns["logs"]
 }

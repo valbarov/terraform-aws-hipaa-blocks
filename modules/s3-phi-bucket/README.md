@@ -23,7 +23,7 @@ minimum necessary is your call to make, per object prefix if warranted.
 
 ```hcl
 module "documents" {
-  source         = "github.com/valbarov/hipaa-aws-blocks//modules/s3-phi-bucket?ref=v0.2.0"
+  source         = "github.com/valbarov/terraform-aws-hipaa-blocks//modules/s3-phi-bucket?ref=v0.3.0"
   name_prefix    = "myapp"
   bucket_purpose = "documents"
   kms_key_arn    = module.kms.key_arns["data"]

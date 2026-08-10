@@ -23,7 +23,7 @@ image that infrastructure cannot meet for it.
 
 ```hcl
 module "alb" {
-  source            = "github.com/valbarov/hipaa-aws-blocks//modules/alb?ref=v0.2.0"
+  source            = "github.com/valbarov/terraform-aws-hipaa-blocks//modules/alb?ref=v0.3.0"
   name_prefix       = "myapp"
   vpc_id            = module.network.vpc_id
   vpc_cidr          = module.network.vpc_cidr
