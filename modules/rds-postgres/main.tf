@@ -117,6 +117,7 @@ resource "aws_cloudwatch_log_group" "upgrade" {
 
 resource "aws_db_instance" "this" {
   #checkov:skip=CKV_AWS_161: IAM DB auth is an opt-in variable; the baseline is a managed rotated secret plus forced TLS, and IAM auth requires app-side token support
+  #checkov:skip=CKV_AWS_293: deletion protection IS on — checkov cannot evaluate !var.test_mode. It is false only under the ADR-0005 test-mode flag (default false, pinned by the invariant tests)
   identifier = "${var.name_prefix}-db"
 
   engine         = "postgres"
