@@ -150,3 +150,51 @@ run "the_az_floor_holds" {
     error_message = "Two AZs is the 164.308(a)(7)(ii)(B) disaster-recovery floor for infrastructure this trivially multi-AZ-able."
   }
 }
+
+# availability_zones is the pin: the block must use exactly the zones it is
+# given, in the order given, and must not fall back to whatever the region
+# reports. The override above offers a/b/c/d; a pinned stack that still read
+# that list would land in a and b.
+run "pinned_zones_are_used_exactly_as_given" {
+  command = plan
+
+  variables {
+    availability_zones = ["us-east-1d", "us-east-1b", "us-east-1c"]
+  }
+
+  assert {
+    condition     = [for s in aws_subnet.data : s.availability_zone] == ["us-east-1d", "us-east-1b", "us-east-1c"]
+    error_message = "Pinned zones must be used as given, in order. A reordered or rediscovered list replans subnets under a running stack."
+  }
+
+  assert {
+    condition     = length(aws_subnet.public) == 3 && length(aws_subnet.private) == 3 && length(aws_subnet.data) == 3
+    error_message = "With pinned zones, the number of zones is the AZ count in every tier; az_count must not apply."
+  }
+
+  assert {
+    condition     = length(data.aws_availability_zones.available) == 0
+    error_message = "A pinned stack must not read the region's zone list at all."
+  }
+}
+
+# The new input must not become a way around the 2-AZ floor.
+run "pinned_zones_cannot_go_below_the_az_floor" {
+  command = plan
+
+  variables {
+    availability_zones = ["us-east-1a"]
+  }
+
+  expect_failures = [var.availability_zones]
+}
+
+run "pinned_zones_cannot_repeat_a_zone" {
+  command = plan
+
+  variables {
+    availability_zones = ["us-east-1a", "us-east-1a"]
+  }
+
+  expect_failures = [var.availability_zones]
+}

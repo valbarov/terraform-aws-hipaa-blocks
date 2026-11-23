@@ -41,6 +41,23 @@ module "network" {
 Wire `private_subnet_ids` into `ecs-app`, `data_subnet_ids` into `rds-postgres`, and
 `public_subnet_ids` into `alb`.
 
+### Pin the zones before PHI lands
+
+By default the block spans the first `az_count` zones the region reports as available.
+That is convenient for a first deploy, but the pick is made again on every plan: if the
+region's list changes - a zone is added, or one is impaired when you plan - the pick can
+move, and a moved pick replans every subnet under the running stack. Set
+`availability_zones` to the exact zone names and the block uses those, in that order,
+and stops reading the region's list:
+
+```hcl
+  availability_zones = ["us-east-1a", "us-east-1b"]
+```
+
+The number of names is then the AZ count (`az_count` is ignored), and the same 2-zone
+floor applies. To pin an existing stack without changing it, set the input to the zones
+it already spans, in the order of the `availability_zones` output.
+
 <!-- BEGIN_TF_DOCS -->
 ## Requirements
 
@@ -97,7 +114,8 @@ Wire `private_subnet_ids` into `ecs-app`, `data_subnet_ids` into `rds-postgres`,
 |------|-------------|------|---------|:--------:|
 | flow\_logs\_kms\_key\_arn | ARN of the logs-purpose CMK (from the kms block) encrypting the flow-log group. | `string` | n/a | yes |
 | name\_prefix | Prefix for all resource names. | `string` | n/a | yes |
-| az\_count | Number of availability zones to span. The floor of 2 exists because a single-AZ deployment cannot honor the 164.308(a)(7)(ii)(B) disaster recovery expectation for infrastructure that is trivially multi-AZ-able. | `number` | `2` | no |
+| availability\_zones | Exact availability zone names to span, in order (e.g. ["us-east-1a", "us-east-1b"]). When set, these zones are used as given, their number is the AZ count, and az\_count is ignored. Empty (the default) picks the first az\_count zones the region reports as available - convenient for a first deploy, but that pick can move when the list changes (a zone added, or one impaired at plan time), and a moved pick replans every subnet. Pin the zones for any stack that will hold PHI. | `list(string)` | `[]` | no |
+| az\_count | Number of availability zones to span when availability\_zones is not set. The floor of 2 exists because a single-AZ deployment cannot honor the 164.308(a)(7)(ii)(B) disaster recovery expectation for infrastructure that is trivially multi-AZ-able. | `number` | `2` | no |
 | enable\_nat\_gateway | Provision NAT for private-subnet egress. Disable only for fully endpoint-served workloads with no internet egress at all — which is also the strongest posture. | `bool` | `true` | no |
 | interface\_endpoints | AWS services to reach via private interface endpoints instead of public endpoints over NAT. The default set covers what the other blocks need; add e.g. "sqs" or "events" as your app requires. | `set(string)` | <pre>[<br/>  "ecr.api",<br/>  "ecr.dkr",<br/>  "logs",<br/>  "secretsmanager",<br/>  "kms",<br/>  "ssm"<br/>]</pre> | no |
 | log\_retention\_days | Retention for VPC flow logs. Defaults to six years — the documentation-retention convention, not a literal HIPAA log mandate (see docs/hipaa-principles.md §3). | `number` | `2192` | no |
@@ -127,4 +145,4 @@ Wire `private_subnet_ids` into `ecs-app`, `data_subnet_ids` into `rds-postgres`,
 | 164.312(a)(1) | Access control | Required | Tiered routing makes "database reachable from internet" structurally impossible; default SG stripped so nothing launches into allow-all; endpoint policies restrict every endpoint to this account's principals, with optional bucket-account scoping on S3 | Security groups on your workloads (the workload blocks manage theirs); human network access (VPN/SSM) policy; carve-outs if you enable `restrict_s3_endpoint_to_account_buckets` |
 | 164.312(e)(1) | Transmission security | Required | Interface + gateway endpoints keep AWS-API traffic (S3, KMS, secrets) off public internet paths; endpoint SG admits TLS only | TLS *inside* connections (the data/edge blocks enforce their own); any non-AWS egress destinations you allow via NAT |
 | 164.312(b) | Audit controls | Required | Flow logs capture ALL traffic verdicts to a KMS-encrypted group, six-year default retention | Reviewing flow logs / wiring them into detection (GuardDuty consumes them automatically when enabled) |
-| 164.308(a)(7)(ii)(B) | Disaster recovery plan | Required | Two-AZ floor is enforced by validation — a single-AZ network cannot honor multi-AZ recovery | The actual DR plan: RTO/RPO targets, failover procedures, restore testing |
+| 164.308(a)(7)(ii)(B) | Disaster recovery plan | Required | Two-AZ floor is enforced by validation, on `az_count` and on pinned `availability_zones` alike — a single-AZ network cannot honor multi-AZ recovery. `availability_zones` fixes the zones so the span cannot move under a running stack | Pinning the zones once the stack holds PHI; the actual DR plan: RTO/RPO targets, failover procedures, restore testing |

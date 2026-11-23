@@ -15,13 +15,29 @@ variable "vpc_cidr" {
 }
 
 variable "az_count" {
-  description = "Number of availability zones to span. The floor of 2 exists because a single-AZ deployment cannot honor the 164.308(a)(7)(ii)(B) disaster recovery expectation for infrastructure that is trivially multi-AZ-able."
+  description = "Number of availability zones to span when availability_zones is not set. The floor of 2 exists because a single-AZ deployment cannot honor the 164.308(a)(7)(ii)(B) disaster recovery expectation for infrastructure that is trivially multi-AZ-able."
   type        = number
   default     = 2
 
   validation {
     condition     = var.az_count >= 2 && var.az_count <= 4
     error_message = "az_count must be between 2 (the DR floor) and 4."
+  }
+}
+
+variable "availability_zones" {
+  description = "Exact availability zone names to span, in order (e.g. [\"us-east-1a\", \"us-east-1b\"]). When set, these zones are used as given, their number is the AZ count, and az_count is ignored. Empty (the default) picks the first az_count zones the region reports as available - convenient for a first deploy, but that pick can move when the list changes (a zone added, or one impaired at plan time), and a moved pick replans every subnet. Pin the zones for any stack that will hold PHI."
+  type        = list(string)
+  default     = []
+
+  validation {
+    condition     = length(var.availability_zones) == 0 || (length(var.availability_zones) >= 2 && length(var.availability_zones) <= 4)
+    error_message = "availability_zones must be empty or name between 2 (the DR floor) and 4 zones."
+  }
+
+  validation {
+    condition     = length(distinct(var.availability_zones)) == length(var.availability_zones)
+    error_message = "availability_zones must not name the same zone twice: a repeated zone would pass the 2-AZ floor on paper while spanning one zone."
   }
 }
 

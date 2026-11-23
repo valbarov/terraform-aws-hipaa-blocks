@@ -1,4 +1,9 @@
+# Fallback zone discovery, read only when the consumer has not pinned
+# var.availability_zones. Pinned stacks never call it.
 data "aws_availability_zones" "available" {
+  #checkov:skip=CKV_AWS_394: fallback path only - a zone-name filter needs names no module can know for every region. The pin this check asks for is the availability_zones input; when it is set this data source is not read at all.
+  count = length(var.availability_zones) == 0 ? 1 : 0
+
   state = "available"
 }
 
@@ -11,15 +16,21 @@ locals {
   partition  = data.aws_partition.current.partition
   region     = data.aws_region.current.region
 
-  azs = slice(data.aws_availability_zones.available.names, 0, var.az_count)
+  # Pinned zones win, in the order given, and their number is the AZ count.
+  # Otherwise the first az_count zones the region reports as available - a pick
+  # that can move when that list changes (a zone added, or one impaired at plan
+  # time), which replans every subnet. See var.availability_zones.
+  pinned_azs = length(var.availability_zones) > 0
+  az_count   = local.pinned_azs ? length(var.availability_zones) : var.az_count
+  azs        = local.pinned_azs ? var.availability_zones : slice(data.aws_availability_zones.available[0].names, 0, var.az_count)
 
   # Deterministic /own-tier carving: with the default /16, each subnet is a /20.
   # Offsets leave room to grow each tier to 4 AZs without renumbering.
-  public_cidrs  = [for i in range(var.az_count) : cidrsubnet(var.vpc_cidr, 4, i)]
-  private_cidrs = [for i in range(var.az_count) : cidrsubnet(var.vpc_cidr, 4, i + 4)]
-  data_cidrs    = [for i in range(var.az_count) : cidrsubnet(var.vpc_cidr, 4, i + 8)]
+  public_cidrs  = [for i in range(local.az_count) : cidrsubnet(var.vpc_cidr, 4, i)]
+  private_cidrs = [for i in range(local.az_count) : cidrsubnet(var.vpc_cidr, 4, i + 4)]
+  data_cidrs    = [for i in range(local.az_count) : cidrsubnet(var.vpc_cidr, 4, i + 8)]
 
-  nat_count = var.enable_nat_gateway ? (var.nat_gateway_per_az ? var.az_count : 1) : 0
+  nat_count = var.enable_nat_gateway ? (var.nat_gateway_per_az ? local.az_count : 1) : 0
 }
 
 resource "aws_vpc" "this" {
@@ -52,7 +63,7 @@ resource "aws_internet_gateway" "this" {
 }
 
 resource "aws_subnet" "public" {
-  count = var.az_count
+  count = local.az_count
 
   vpc_id                  = aws_vpc.this.id
   cidr_block              = local.public_cidrs[count.index]
@@ -66,7 +77,7 @@ resource "aws_subnet" "public" {
 }
 
 resource "aws_subnet" "private" {
-  count = var.az_count
+  count = local.az_count
 
   vpc_id            = aws_vpc.this.id
   cidr_block        = local.private_cidrs[count.index]
@@ -79,7 +90,7 @@ resource "aws_subnet" "private" {
 }
 
 resource "aws_subnet" "data" {
-  count = var.az_count
+  count = local.az_count
 
   vpc_id            = aws_vpc.this.id
   cidr_block        = local.data_cidrs[count.index]
@@ -108,7 +119,7 @@ resource "aws_route" "public_internet" {
 }
 
 resource "aws_route_table_association" "public" {
-  count = var.az_count
+  count = local.az_count
 
   subnet_id      = aws_subnet.public[count.index].id
   route_table_id = aws_route_table.public.id
@@ -136,7 +147,7 @@ resource "aws_nat_gateway" "this" {
 }
 
 resource "aws_route_table" "private" {
-  count = var.az_count
+  count = local.az_count
 
   vpc_id = aws_vpc.this.id
 
@@ -144,7 +155,7 @@ resource "aws_route_table" "private" {
 }
 
 resource "aws_route" "private_nat" {
-  count = var.enable_nat_gateway ? var.az_count : 0
+  count = var.enable_nat_gateway ? local.az_count : 0
 
   route_table_id         = aws_route_table.private[count.index].id
   destination_cidr_block = "0.0.0.0/0"
@@ -152,7 +163,7 @@ resource "aws_route" "private_nat" {
 }
 
 resource "aws_route_table_association" "private" {
-  count = var.az_count
+  count = local.az_count
 
   subnet_id      = aws_subnet.private[count.index].id
   route_table_id = aws_route_table.private[count.index].id
@@ -166,7 +177,7 @@ resource "aws_route_table" "data" {
 }
 
 resource "aws_route_table_association" "data" {
-  count = var.az_count
+  count = local.az_count
 
   subnet_id      = aws_subnet.data[count.index].id
   route_table_id = aws_route_table.data.id
