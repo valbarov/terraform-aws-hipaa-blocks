@@ -98,7 +98,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install checkov
+      # Pinned on purpose: checkov ships new checks in patch releases, and an
+      # unpinned install lets one of them turn main red with no change here.
+      # Bump the pin deliberately and handle what the new version finds.
+      - run: pip install checkov==3.4.6
       # Hard-fail on findings; suppressions live inline with justifications
       # (see CONTRIBUTING.md) so every accepted risk is documented in place.
       - run: checkov -d . --framework terraform --quiet
