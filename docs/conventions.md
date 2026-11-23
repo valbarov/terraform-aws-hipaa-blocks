@@ -60,7 +60,7 @@ root module, delete the blocks your shape doesn't need, and pin the module sourc
 
 ```hcl
 source = "valbarov/hipaa-blocks/aws//modules/network"
-version = "0.3.0"
+version = "0.4.0"
 ```
 
 No wrapper module, no Terragrunt, no generator. The examples are the composition

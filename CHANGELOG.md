@@ -6,6 +6,29 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-11-22
+
+### Added
+- `network`: `availability_zones` pins the exact zones the block spans, in the order
+  given. Without it the block picks the first `az_count` zones the region reports as
+  available, and makes that pick again on every plan - so a change in the region's
+  list (a zone added, or one impaired at plan time) can move it and replan every
+  subnet under a running stack. Pinned stacks do not read the region's list at all.
+  The 2-zone floor applies to the new input as it does to `az_count`, and a repeated
+  zone is rejected. Default behaviour is unchanged, and existing stacks see no
+  resource changes; to pin one, set the input to the zones in its
+  `availability_zones` output.
+- `network`: invariant tests for the pin - zones used exactly as given, no way under
+  the 2-zone floor, no repeated zone.
+
+### Changed
+- CI pins the checkov version (3.4.6). It was unpinned, and a check added in a patch
+  release (`CKV_AWS_394`, unpinned `aws_availability_zones`) failed `main` with no
+  change in this repository. The finding itself is answered by `availability_zones`
+  above; the fallback data source carries an inline suppression with its reason.
+- Documentation: the Terraform Registry (`valbarov/hipaa-blocks/aws`) is the
+  documented install path; git sources remain as the alternative.
+
 ## [0.3.0] - 2026-08-09
 
 ### Fixed
