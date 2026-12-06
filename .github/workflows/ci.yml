@@ -39,6 +39,7 @@ jobs:
           - modules/alb
           - modules/secrets
           - modules/dynamodb
+          - modules/elasticache-valkey
           - examples/account-baseline
           - examples/minimal-api-db
           - examples/full-stack
@@ -73,6 +74,7 @@ jobs:
           - modules/alb
           - modules/secrets
           - modules/dynamodb
+          - modules/elasticache-valkey
     steps:
       - uses: actions/checkout@v4
       - uses: hashicorp/setup-terraform@v3
