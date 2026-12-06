@@ -6,6 +6,53 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 
 ## [Unreleased]
 
+### Added
+- `secrets` block: Secrets Manager secrets under the data CMK, with no values in
+  Terraform state. Rotation scaffolding for any secret given a rotation function: the
+  schedule (1 to 90 days, default 30), an invoke permission scoped to that secret and
+  account, and the IAM policy the function's role needs (`rotation_function_policy_json`).
+  Optional: failed-rotation alerts to the observability topic, a resource policy that
+  limits `GetSecretValue` to named principals, and replicas in other regions under their
+  own keys. 30-day recovery window by default, 7-day floor.
+- `dynamodb` block: on-demand table with CMK encryption, point-in-time recovery (7 to
+  35 days), and deletion protection hardcoded; tagged for the `backup` block; key
+  attributes derived from the table and index keys; optional TTL, streams, and global
+  secondary indexes. `test_mode` lifts deletion protection (ADR-0005).
+- `elasticache-valkey` block: Valkey replication group with CMK encryption, TLS in
+  `required` mode, and IAM authentication through an RBAC user group instead of a shared
+  AUTH token; data-tier placement, SG-to-SG ingress only, slow and engine logs to
+  CMK-encrypted groups, two nodes with automatic failover by default. Renders the
+  `elasticache:Connect` policy for the client role.
+- `lambda-app` block: Lambda function always placed in the private tier, environment
+  encrypted with the data CMK, a CMK-encrypted TLS-only dead-letter queue, a pre-created
+  CMK-encrypted log group, and a least-privilege execution role; image, S3, or local
+  zip packages; optional code signing and reserved concurrency.
+- `network`: `enable_dynamodb_endpoint` adds a DynamoDB gateway endpoint with the
+  this-account-only endpoint policy. Off by default; existing stacks see no change.
+- `examples/doc-intake`: Shape C — PHI intake bucket, S3-triggered Lambda processor in a
+  VPC with no NAT, DynamoDB metadata, and the scoped grants for processor and uploader.
+- `examples/cross-region-dr`: the data tier with every recovery point copied to a vault
+  in a second region (locked outside `test_mode`), secrets replicated, RPO/RTO table,
+  and a restore runbook.
+- `docs/compliance.yaml` is now the source of the compliance matrix.
+  `scripts/compliance_matrix.py` regenerates `docs/compliance-matrix.md` from it, and
+  with `--check` (new CI job and pre-commit hook) fails when the matrix is stale or when
+  the matrix and a module README's mapping table disagree about the citations a module
+  addresses. Mismatches are allowed only as listed `readme_exceptions` with a reason.
+- `docs/fhir-healthlake.md`: running your own FHIR server on the blocks versus AWS
+  HealthLake, and the settings a HealthLake data store needs (customer managed key at
+  creation, PrivateLink endpoint, per-role grants, import/export buckets, recovery).
+- Invariant tests for every new block; `docs/testing/test-user-policy-data.json` for live
+  tests of the new blocks (not yet exercised against a live account);
+  `destroy-cleanup.sh` handles DynamoDB deletion protection and the intake bucket.
+
+### Changed
+- Compliance matrix and README mapping tables reconciled where they disagreed:
+  `observability` is credited for 164.312(c)(1) (tampering and key-deletion alarms), the
+  `baseline` README gains its 164.312(a)(2)(i) and 164.308(a)(8) rows, and the
+  `rds-postgres` README its 164.308(a)(7)(ii)(B) row, matching what the matrix already
+  claimed.
+
 ## [0.4.0] - 2026-11-22
 
 ### Added

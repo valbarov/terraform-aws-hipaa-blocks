@@ -44,9 +44,17 @@ This repository is built in four steps, and the documentation reads in the same 
 | [`backup`](modules/backup/) | AWS Backup vault and plans with tag-based selection, optional cross-region copy | 164.308(a)(7)(ii)(A), 164.308(a)(7)(ii)(B) |
 | [`ecs-app`](modules/ecs-app/) | ECS Fargate service in private subnets with least-privilege roles and secret injection | 164.312(a)(1), 164.312(d), 164.312(b) |
 | [`alb`](modules/alb/) | TLS 1.2+/1.3 edge with HTTP→HTTPS redirect, access logs, optional WAF | 164.312(e)(1), 164.312(e)(2)(ii) |
+| [`secrets`](modules/secrets/) | Secrets Manager secrets under your CMK with no values in state, rotation scaffolding, optional named-reader restriction and cross-region replicas | 164.312(d), 164.312(a)(1), 164.312(a)(2)(iv) |
+| [`dynamodb`](modules/dynamodb/) | DynamoDB table with CMK encryption, point-in-time recovery, and deletion protection hardcoded | 164.312(a)(2)(iv), 164.308(a)(7)(ii)(A), 164.312(c)(1) |
+| [`elasticache-valkey`](modules/elasticache-valkey/) | Valkey cache with CMK encryption, required TLS, IAM authentication instead of a shared password | 164.312(a)(2)(iv), 164.312(e)(1), 164.312(d) |
+| [`lambda-app`](modules/lambda-app/) | Lambda function in the private tier with CMK-encrypted environment, logs, and dead-letter queue | 164.312(a)(1), 164.312(a)(2)(iv), 164.312(b) |
 
 The full safeguard-to-block traceability matrix — including the safeguards **no code can
-cover** — is in [docs/compliance-matrix.md](docs/compliance-matrix.md).
+cover** — is in [docs/compliance-matrix.md](docs/compliance-matrix.md), generated from
+[docs/compliance.yaml](docs/compliance.yaml) and checked against every module README in CI.
+
+Serving FHIR? [docs/fhir-healthlake.md](docs/fhir-healthlake.md) compares running your own
+FHIR server on these blocks with AWS HealthLake, and lists the settings HealthLake needs.
 
 ## Quickstart
 
@@ -59,6 +67,11 @@ copy it into your own repository as your root module, and delete the blocks you 
   an API on ECS Fargate behind an ALB, PostgreSQL, backups. Deployed **once per application**.
 - [`examples/full-stack`](examples/full-stack/) — minimal-api-db plus PHI object storage
   and WAF.
+- [`examples/doc-intake`](examples/doc-intake/) — document intake (Shape C): uploads to a
+  PHI bucket, a Lambda processor in a VPC with no internet path, metadata in DynamoDB.
+- [`examples/cross-region-dr`](examples/cross-region-dr/) — the data tier with every
+  recovery point copied to a locked vault in a second region, secrets replicated, and a
+  restore runbook.
 
 ```hcl
 module "kms" {
@@ -108,13 +121,15 @@ Use a **dedicated sandbox account**: `account-baseline` claims one-per-account r
 (Config recorder, GuardDuty detector, Security Hub) and mutates account-wide settings, so
 it collides with anything already living in the account.
 
-1. **Create a scoped deployer identity.** [`docs/testing/`](docs/testing/) ships two
+1. **Create a scoped deployer identity.** [`docs/testing/`](docs/testing/) ships
    ready-to-attach IAM policies with the strict-minimal permissions the blocks need
-   (resource-scoped to the `hipaa-test-*` name prefix — adjust if you deploy under
-   another `name_prefix`).
+   (resource-scoped to the `hipaa-test-*` name prefix where the service allows it —
+   adjust if you deploy under another `name_prefix`). `test-user-policy-data.json` covers
+   the `secrets`, `dynamodb`, `elasticache-valkey`, and `lambda-app` blocks; it has not
+   yet been exercised against a live account.
 2. **Deploy with `test_mode = true`** in your (gitignored) `terraform.tfvars`. The blocks
-   deliberately obstruct `terraform destroy` — RDS deletion protection and final
-   snapshots, buckets and a backup vault that refuse to delete while non-empty. The
+   deliberately obstruct `terraform destroy` — RDS and DynamoDB deletion protection,
+   final snapshots, buckets and a backup vault that refuse to delete while non-empty. The
    `test_mode` flag ([ADR-0005](docs/decisions/0005-test-mode.md)) lifts exactly that
    friction and nothing else, so a test stack tears down cleanly with one
    `terraform destroy`. It defaults to `false`, is pinned there by tests, and must never

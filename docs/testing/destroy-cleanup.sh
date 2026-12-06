@@ -4,9 +4,9 @@
 # PREFER test_mode INSTEAD: deploying with `test_mode = true` (ADR-0005) makes
 # `terraform destroy` clean on its own — this script then has nothing to do
 # except the optional RDSOSMetrics deletion in `post`. It remains for stacks
-# deployed WITHOUT test_mode, where the hardcoded HIPAA invariants (RDS
-# deletion protection, final snapshots, no force_destroy on buckets or the
-# vault) deliberately make destruction a two-step act.
+# deployed WITHOUT test_mode, where the hardcoded HIPAA invariants (RDS and
+# DynamoDB deletion protection, final snapshots, no force_destroy on buckets or
+# the vault) deliberately make destruction a two-step act.
 #
 # Usage:
 #   ./destroy-cleanup.sh pre  <prefix> [region]   # run BEFORE terraform destroy
@@ -33,7 +33,7 @@ empty_bucket() {
 }
 
 if [ "$MODE" = "pre" ]; then
-  echo "== 1/3 RDS: disabling deletion protection on ${PREFIX}-db (if present)"
+  echo "== 1/4 RDS: disabling deletion protection on ${PREFIX}-db (if present)"
   if aws rds describe-db-instances --db-instance-identifier "${PREFIX}-db" --region "$REGION" > /dev/null 2>&1; then
     aws rds modify-db-instance --db-instance-identifier "${PREFIX}-db" \
       --no-deletion-protection --apply-immediately --region "$REGION" > /dev/null
@@ -42,7 +42,7 @@ if [ "$MODE" = "pre" ]; then
     echo "  ${PREFIX}-db: absent, skipping"
   fi
 
-  echo "== 2/3 Backup vault: deleting recovery points in ${PREFIX}-vault (if any)"
+  echo "== 2/4 Backup vault: deleting recovery points in ${PREFIX}-vault (if any)"
   if aws backup describe-backup-vault --backup-vault-name "${PREFIX}-vault" --region "$REGION" > /dev/null 2>&1; then
     for rp in $(aws backup list-recovery-points-by-backup-vault \
         --backup-vault-name "${PREFIX}-vault" --region "$REGION" \
@@ -55,9 +55,18 @@ if [ "$MODE" = "pre" ]; then
     echo "  ${PREFIX}-vault: absent, skipping"
   fi
 
-  echo "== 3/3 S3: emptying versioned project buckets"
+  echo "== 3/4 DynamoDB: disabling deletion protection on ${PREFIX}-* tables (if any)"
+  for table in $(aws dynamodb list-tables --region "$REGION" \
+      --query "TableNames[?starts_with(@, '${PREFIX}-')]" --output text); do
+    aws dynamodb update-table --table-name "$table" \
+      --no-deletion-protection-enabled --region "$REGION" > /dev/null
+    echo "  $table: done"
+  done
+
+  echo "== 4/4 S3: emptying versioned project buckets"
   for suffix in "audit-${ACCOUNT_ID}" "alb-logs-${ACCOUNT_ID}" \
-                "documents-${ACCOUNT_ID}" "documents-${ACCOUNT_ID}-access-logs"; do
+                "documents-${ACCOUNT_ID}" "documents-${ACCOUNT_ID}-access-logs" \
+                "intake-${ACCOUNT_ID}" "intake-${ACCOUNT_ID}-access-logs"; do
     empty_bucket "${PREFIX}-${suffix}"
   done
   echo "Now run: terraform destroy"

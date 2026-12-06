@@ -46,6 +46,10 @@ flowchart TB
     rds -- "secret ARN" --> ecs
 ```
 
+The blocks added after v0.4 (`secrets`, `dynamodb`, `elasticache-valkey`, `lambda-app`)
+wire the same way: keys from `kms`, subnets and security groups from `network`, secret
+ARNs into the compute blocks. The diagram keeps to the core set.
+
 Arrows are **root-module wiring** (outputs passed to inputs by *you*), not hidden module
 calls — see the flat-wiring rule in [conventions.md](conventions.md).
 
@@ -60,6 +64,10 @@ calls — see the flat-wiring rule in [conventions.md](conventions.md).
 | `ecs-app` | Workload | most shapes | One compute substrate (Fargate) covers API and worker patterns alike (ADR-0004) |
 | `alb` | Workload | shapes A/C/E | Only externally-reachable services need an edge; workers don't |
 | `backup` | Workload | yes | Cross-cutting by design: tag-based selection lets one plan cover resources from any other block |
+| `secrets` | Workload | most shapes | Credentials other than the RDS master secret (API keys, partner tokens, app users) need a home with the same key boundary and no values in state |
+| `dynamodb` | Workload | shape-dependent | A key-value PHI store for apps that do not want a relational database, or for metadata next to object storage (Shape C) |
+| `elasticache-valkey` | Workload | shape A | Caches hold copies of PHI (sessions, hot lookups); separate because many apps run without one |
+| `lambda-app` | Workload | shapes B/C | Event-driven and short work (S3 events, queue consumers, secret rotation) where a long-lived Fargate service is the wrong shape; Fargate stays the default compute (ADR-0004) |
 
 ## Decisions with teeth
 
@@ -76,14 +84,20 @@ Full reasoning lives in the ADRs; the one-line versions:
   compute block: no instances to patch means an entire class of §164.308(a)(5) surface
   (patch management on nodes) shifts to AWS under the BAA.
 
-## Boundaries of the v0.1 set
+## Boundaries of the current set
 
-Planned but deliberately absent, so each release stays reviewable:
+Added after v0.4: the `secrets`, `dynamodb`, `elasticache-valkey` (Valkey only: it is the
+engine where IAM authentication works without a passwordful `default` user), and
+`lambda-app` blocks; the `doc-intake` and `cross-region-dr` examples; and
+[FHIR / HealthLake guidance](fhir-healthlake.md) in place of a block, because the
+`hashicorp/aws` provider has no HealthLake resource.
 
-- **`lambda-app`, `dynamodb`, `elasticache-redis`** compute/data variants.
-- **Cross-region DR example** (the `backup` block already supports cross-region copies; the
-  worked example ships later).
+Still deliberately absent, so each release stays reviewable:
+
+- **Queues as a block** (Shape B): SQS is one resource once KMS exists; `lambda-app`
+  shows the pattern for its dead-letter queue.
 - **De-identification boundary patterns** for Shape D analytics.
+- **Partner connectivity** (Shape E's VPN/PrivateLink), which is engagement-specific.
 
 ---
 

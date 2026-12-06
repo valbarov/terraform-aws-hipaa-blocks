@@ -100,10 +100,12 @@ Five needs are universal (rows 1â€“3 and the last), three are shape-dependent â€
 split between "you will always deploy these" and "pick what your app needs" that the block
 architecture in [architecture.md](architecture.md) formalizes.
 
-Deliberately out of scope for v0.1, with reasoning in the roadmap: queues (Shape B's SQS is
-one resource once KMS exists), warehouses (Shape D usually starts as S3 + a query engine,
-covered by `s3-phi-bucket`), and partner connectivity (Shape E's VPN/PrivateLink is
-engagement-specific plumbing that resists templating).
+Deliberately out of scope, with reasoning in [architecture.md](architecture.md): queues
+(Shape B's SQS is one resource once KMS exists), warehouses (Shape D usually starts as S3 +
+a query engine, covered by `s3-phi-bucket`), and partner connectivity (Shape E's
+VPN/PrivateLink is engagement-specific plumbing that resists templating). Shape C has a
+worked example ([`examples/doc-intake`](../examples/doc-intake/)), and Shape E's FHIR
+question has its own page ([fhir-healthlake.md](fhir-healthlake.md)).
 
 ---
 
