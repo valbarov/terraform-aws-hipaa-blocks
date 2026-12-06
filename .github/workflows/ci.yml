@@ -45,6 +45,7 @@ jobs:
           - examples/minimal-api-db
           - examples/full-stack
           - examples/doc-intake
+          - examples/cross-region-dr
     steps:
       - uses: actions/checkout@v4
       - uses: hashicorp/setup-terraform@v3

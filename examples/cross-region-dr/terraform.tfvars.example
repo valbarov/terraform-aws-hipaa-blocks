@@ -1,0 +1,8 @@
+region      = "us-east-1"
+dr_region   = "us-west-2"
+name_prefix = "myapp"
+vpc_cidr    = "10.50.0.0/16"
+
+# Ephemeral test runs ONLY — never with real PHI. Lets `terraform destroy`
+# tear both regions down cleanly (ADR-0005).
+# test_mode = true
