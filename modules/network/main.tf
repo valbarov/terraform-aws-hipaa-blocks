@@ -294,6 +294,21 @@ resource "aws_vpc_endpoint" "s3_gateway" {
   tags = merge(var.tags, { Name = "${var.name_prefix}-s3" })
 }
 
+# DynamoDB is the other service AWS reaches through a (free) gateway endpoint.
+# Opt-in so existing stacks see no change; turn it on with the dynamodb block,
+# especially for functions or tasks running without NAT.
+resource "aws_vpc_endpoint" "dynamodb_gateway" {
+  count = var.enable_dynamodb_endpoint ? 1 : 0
+
+  vpc_id            = aws_vpc.this.id
+  service_name      = "com.amazonaws.${local.region}.dynamodb"
+  vpc_endpoint_type = "Gateway"
+  route_table_ids   = concat(aws_route_table.private[*].id, [aws_route_table.data.id])
+  policy            = data.aws_iam_policy_document.endpoint.json
+
+  tags = merge(var.tags, { Name = "${var.name_prefix}-dynamodb" })
+}
+
 # ---------------------------------------------------------------------------
 # Flow logs — network-layer audit trail (164.312(b))
 # ---------------------------------------------------------------------------

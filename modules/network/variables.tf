@@ -65,6 +65,12 @@ variable "restrict_s3_endpoint_to_account_buckets" {
   default     = false
 }
 
+variable "enable_dynamodb_endpoint" {
+  description = "Add a DynamoDB gateway endpoint (no charge) on the private and data route tables, with the same this-account-only policy as the other endpoints. Turn it on when you use the dynamodb block, so table traffic stays on the AWS backbone and works without NAT."
+  type        = bool
+  default     = false
+}
+
 variable "flow_logs_kms_key_arn" {
   description = "ARN of the logs-purpose CMK (from the kms block) encrypting the flow-log group."
   type        = string

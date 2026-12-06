@@ -130,6 +130,28 @@ run "every_endpoint_is_scoped_to_this_account" {
   }
 }
 
+run "the_dynamodb_endpoint_is_opt_in_and_scoped" {
+  command = plan
+
+  assert {
+    condition     = length(aws_vpc_endpoint.dynamodb_gateway) == 0
+    error_message = "The DynamoDB endpoint is opt-in: existing stacks must see no change."
+  }
+}
+
+run "the_dynamodb_endpoint_carries_the_account_policy" {
+  command = plan
+
+  variables {
+    enable_dynamodb_endpoint = true
+  }
+
+  assert {
+    condition     = jsondecode(aws_vpc_endpoint.dynamodb_gateway[0].policy) == jsondecode(data.aws_iam_policy_document.endpoint.json)
+    error_message = "The DynamoDB gateway endpoint must carry the this-account-only endpoint policy."
+  }
+}
+
 run "endpoints_reach_the_services_the_other_blocks_depend_on" {
   command = plan
 

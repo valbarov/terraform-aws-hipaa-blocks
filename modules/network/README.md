@@ -10,10 +10,11 @@ not policy, decides what can ever reach the internet.
   here cannot reach or be reached from the internet even if its security group is wrong —
   defense in depth against the misconfiguration class, not just the misconfiguration.
 
-Plus: interface endpoints (ECR, CloudWatch Logs, Secrets Manager, KMS, SSM by default) and
-an S3 gateway endpoint so PHI flowing to AWS services rides the AWS backbone rather than
-public internet paths; VPC flow logs (`ALL` traffic, hardcoded) to a KMS-encrypted log
-group; and the default security group stripped of every rule.
+Plus: interface endpoints (ECR, CloudWatch Logs, Secrets Manager, KMS, SSM by default), an
+S3 gateway endpoint, and an opt-in DynamoDB gateway endpoint (`enable_dynamodb_endpoint`)
+so PHI flowing to AWS services rides the AWS backbone rather than public internet paths;
+VPC flow logs (`ALL` traffic, hardcoded) to a KMS-encrypted log group; and the default
+security group stripped of every rule.
 
 Every endpoint carries a policy limiting it to **this account's principals**. An
 endpoint left at its default policy is open to any principal, any action, any resource,
@@ -97,6 +98,7 @@ it already spans, in the order of the `availability_zones` output.
 | [aws_subnet.private](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/subnet) | resource |
 | [aws_subnet.public](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/subnet) | resource |
 | [aws_vpc.this](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/vpc) | resource |
+| [aws_vpc_endpoint.dynamodb_gateway](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/vpc_endpoint) | resource |
 | [aws_vpc_endpoint.interface](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/vpc_endpoint) | resource |
 | [aws_vpc_endpoint.s3_gateway](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/vpc_endpoint) | resource |
 | [aws_availability_zones.available](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/data-sources/availability_zones) | data source |
@@ -116,6 +118,7 @@ it already spans, in the order of the `availability_zones` output.
 | name\_prefix | Prefix for all resource names. | `string` | n/a | yes |
 | availability\_zones | Exact availability zone names to span, in order (e.g. ["us-east-1a", "us-east-1b"]). When set, these zones are used as given, their number is the AZ count, and az\_count is ignored. Empty (the default) picks the first az\_count zones the region reports as available - convenient for a first deploy, but that pick can move when the list changes (a zone added, or one impaired at plan time), and a moved pick replans every subnet. Pin the zones for any stack that will hold PHI. | `list(string)` | `[]` | no |
 | az\_count | Number of availability zones to span when availability\_zones is not set. The floor of 2 exists because a single-AZ deployment cannot honor the 164.308(a)(7)(ii)(B) disaster recovery expectation for infrastructure that is trivially multi-AZ-able. | `number` | `2` | no |
+| enable\_dynamodb\_endpoint | Add a DynamoDB gateway endpoint (no charge) on the private and data route tables, with the same this-account-only policy as the other endpoints. Turn it on when you use the dynamodb block, so table traffic stays on the AWS backbone and works without NAT. | `bool` | `false` | no |
 | enable\_nat\_gateway | Provision NAT for private-subnet egress. Disable only for fully endpoint-served workloads with no internet egress at all — which is also the strongest posture. | `bool` | `true` | no |
 | interface\_endpoints | AWS services to reach via private interface endpoints instead of public endpoints over NAT. The default set covers what the other blocks need; add e.g. "sqs" or "events" as your app requires. | `set(string)` | <pre>[<br/>  "ecr.api",<br/>  "ecr.dkr",<br/>  "logs",<br/>  "secretsmanager",<br/>  "kms",<br/>  "ssm"<br/>]</pre> | no |
 | log\_retention\_days | Retention for VPC flow logs. Defaults to six years — the documentation-retention convention, not a literal HIPAA log mandate (see docs/hipaa-principles.md §3). | `number` | `2192` | no |
@@ -130,6 +133,7 @@ it already spans, in the order of the `availability_zones` output.
 |------|-------------|
 | availability\_zones | Availability zones the tiers span. |
 | data\_subnet\_ids | Data-tier subnet IDs — databases live here; no route to the internet in either direction. |
+| dynamodb\_endpoint\_id | ID of the DynamoDB gateway endpoint, or null when enable\_dynamodb\_endpoint is off. |
 | nat\_public\_ips | Public IPs of the NAT gateways (empty when NAT is disabled) — for allowlisting with third parties. |
 | private\_subnet\_ids | Private-tier subnet IDs — compute lives here (outbound-only internet via NAT). |
 | public\_subnet\_ids | Public-tier subnet IDs — load balancers and NAT only. |

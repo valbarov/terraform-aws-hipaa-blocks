@@ -37,3 +37,8 @@ output "nat_public_ips" {
   description = "Public IPs of the NAT gateways (empty when NAT is disabled) — for allowlisting with third parties."
   value       = aws_eip.nat[*].public_ip
 }
+
+output "dynamodb_endpoint_id" {
+  description = "ID of the DynamoDB gateway endpoint, or null when enable_dynamodb_endpoint is off."
+  value       = var.enable_dynamodb_endpoint ? aws_vpc_endpoint.dynamodb_gateway[0].id : null
+}
