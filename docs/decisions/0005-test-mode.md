@@ -29,6 +29,7 @@ Each block whose destroy is deliberately obstructed gains **one** boolean variab
 | `baseline` | `force_destroy` on the audit bucket |
 | `alb` | deletion protection forced off; `force_destroy` on the access-log bucket |
 | `backup` | `force_destroy` on the vault (recovery points deleted with it) |
+| `dynamodb` | deletion protection off (added after v0.4, same rules) |
 
 Design rules, all load-bearing:
 
