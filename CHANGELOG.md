@@ -6,6 +6,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-06
+
 ### Added
 - `secrets` block: Secrets Manager secrets under the data CMK, with no values in
   Terraform state. Rotation scaffolding for any secret given a rotation function: the

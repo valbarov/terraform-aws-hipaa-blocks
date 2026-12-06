@@ -76,13 +76,13 @@ copy it into your own repository as your root module, and delete the blocks you 
 ```hcl
 module "kms" {
   source      = "valbarov/hipaa-blocks/aws//modules/kms"
-  version     = "0.4.0"
+  version     = "0.5.0"
   name_prefix = "myapp"
 }
 
 module "network" {
   source                = "valbarov/hipaa-blocks/aws//modules/network"
-  version               = "0.4.0"
+  version               = "0.5.0"
   name_prefix           = "myapp"
   flow_logs_kms_key_arn = module.kms.key_arns["logs"]
 }
@@ -91,7 +91,7 @@ module "network" {
 
 All blocks are published on the
 [Terraform Registry](https://registry.terraform.io/modules/valbarov/hipaa-blocks/aws/latest);
-git sources (`github.com/valbarov/terraform-aws-hipaa-blocks//modules/<block>?ref=v0.4.0`)
+git sources (`github.com/valbarov/terraform-aws-hipaa-blocks//modules/<block>?ref=v0.5.0`)
 work as well.
 
 Before deploying anything that will touch PHI:

@@ -33,14 +33,14 @@ estate where CloudTrail/GuardDuty/Security Hub are delegated-administrator manag
 ```hcl
 module "kms" {
   source       = "valbarov/hipaa-blocks/aws//modules/kms"
-  version      = "0.4.0"
+  version      = "0.5.0"
   name_prefix  = "acme"
   key_purposes = ["logs"]
 }
 
 module "baseline" {
   source           = "valbarov/hipaa-blocks/aws//modules/baseline"
-  version          = "0.4.0"
+  version          = "0.5.0"
   name_prefix      = "acme"
   logs_kms_key_arn = module.kms.key_arns["logs"]
 }

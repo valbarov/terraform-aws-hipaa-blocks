@@ -37,7 +37,7 @@ Deploy once per account alongside `baseline` (see `examples/account-baseline`).
 ```hcl
 module "observability" {
   source           = "valbarov/hipaa-blocks/aws//modules/observability"
-  version          = "0.4.0"
+  version          = "0.5.0"
   name_prefix      = "acme"
   logs_kms_key_arn = module.kms.key_arns["logs"]
   alert_email      = "security@example.com" # or subscribe your pager to sns_topic_arn
@@ -45,7 +45,7 @@ module "observability" {
 
 module "baseline" {
   source           = "valbarov/hipaa-blocks/aws//modules/baseline"
-  version          = "0.4.0"
+  version          = "0.5.0"
   name_prefix      = "acme"
   logs_kms_key_arn = module.kms.key_arns["logs"]
 

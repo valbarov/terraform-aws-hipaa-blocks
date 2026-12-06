@@ -23,7 +23,7 @@ Encrypted PostgreSQL for PHI, private by construction.
 ```hcl
 module "db" {
   source                     = "valbarov/hipaa-blocks/aws//modules/rds-postgres"
-  version                    = "0.4.0"
+  version                    = "0.5.0"
   name_prefix                = "myapp"
   vpc_id                     = module.network.vpc_id
   data_subnet_ids            = module.network.data_subnet_ids
