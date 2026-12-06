@@ -37,6 +37,7 @@ jobs:
           - modules/backup
           - modules/ecs-app
           - modules/alb
+          - modules/secrets
           - examples/account-baseline
           - examples/minimal-api-db
           - examples/full-stack
@@ -69,6 +70,7 @@ jobs:
           - modules/backup
           - modules/ecs-app
           - modules/alb
+          - modules/secrets
     steps:
       - uses: actions/checkout@v4
       - uses: hashicorp/setup-terraform@v3
