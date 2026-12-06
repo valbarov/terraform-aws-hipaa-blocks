@@ -1,0 +1,170 @@
+# Source of truth for docs/compliance-matrix.md: for each Security Rule
+# citation, which blocks contribute and what no code can contribute.
+#
+# Edit this file, then regenerate the matrix:
+#     python scripts/compliance_matrix.py
+# CI runs the same script with --check: it fails when the matrix is stale, when
+# a block named here does not exist (or a module is named nowhere), and when
+# this file and a module README's "HIPAA control mapping" table disagree about
+# which citations the module addresses.
+#
+# Row fields:
+#   citation     the 45 CFR citation, as printed in the matrix
+#   safeguard    the standard or specification name
+#   ra           R = Required, A = Addressable (the encryption specifications are
+#                treated as required, ADR-0002)
+#   blocks       modules contributing to the row; an empty list is kept on purpose
+#                (knowing what code cannot cover is half the value of tracing it)
+#   blocks_note  optional text after the block list, e.g. "(partial)"
+#   coverage     what is technical and what stays organizational
+#
+# readme_exceptions: a block/citation pair where the module README and this file
+# are allowed to differ, with the reason. Keep it short.
+
+sections:
+- heading: §164.308 — Administrative safeguards
+  rows:
+  - citation: 164.308(a)(1)(ii)(A)
+    safeguard: Risk analysis
+    ra: R
+    blocks: []
+    coverage: Organizational. The foundational requirement; these blocks are inputs to it, not
+      a substitute
+  - citation: 164.308(a)(1)(ii)(D)
+    safeguard: Information system activity review
+    ra: R
+    blocks: [baseline, observability]
+    coverage: 'Technical: CloudTrail, Config rules, GuardDuty findings, Security Hub scores —
+      with metric-filter alarms and findings routing so review is prompted, not remembered, plus
+      a delivery alarm that fires if the trail feeding those alarms was never wired. Organizational:
+      answering the page; the review procedure and its cadence'
+  - citation: 164.308(a)(3), (a)(4)
+    safeguard: Workforce security; access management
+    ra: R
+    blocks: []
+    coverage: 'Organizational: authorization workflows, clearance, termination procedures. Human
+      IAM/SSO is configured outside these blocks'
+  - citation: 164.308(a)(5)
+    safeguard: Security awareness and training
+    ra: R
+    blocks: [ecs-app, lambda-app]
+    blocks_note: (partial)
+    coverage: 'Training is organizational. The malicious-software portion shrinks technically:
+      Fargate and Lambda leave no consumer-managed nodes to patch (ADR-0004); image, runtime,
+      and dependency hygiene remain yours'
+  - citation: 164.308(a)(6)
+    safeguard: Security incident procedures
+    ra: R
+    blocks: [baseline, observability]
+    coverage: 'Technical: GuardDuty + Security Hub detection, routed to an alert topic a human
+      actually receives. Organizational: response procedures, escalation, documentation'
+  - citation: 164.308(a)(7)(ii)(A)
+    safeguard: Data backup plan
+    ra: R
+    blocks: [backup, rds-postgres, dynamodb]
+    coverage: 'Technical: automated backups (7-day validated floors), DynamoDB point-in-time recovery,
+      tag-based coverage, CMK-encrypted vault, failed/aborted/expired jobs routed to the alert
+      topic. Organizational: the written plan, coverage verification, restore testing'
+  - citation: 164.308(a)(7)(ii)(B)
+    safeguard: Disaster recovery plan
+    ra: R
+    blocks: [backup, network, rds-postgres, secrets, elasticache-valkey]
+    coverage: 'Technical: cross-region copy option (worked example: `examples/cross-region-dr`),
+      cross-region secret replicas, 2-AZ floor, Multi-AZ defaults. Organizational: RTO/RPO, failover
+      runbooks, rehearsals'
+  - citation: 164.308(a)(8)
+    safeguard: Evaluation
+    ra: R
+    blocks: [baseline]
+    blocks_note: (partial)
+    coverage: Config rules and Security Hub give continuous technical evaluation; periodic programmatic
+      + nontechnical evaluation is organizational
+- heading: §164.310 — Physical safeguards
+  rows:
+  - citation: 164.310 (all standards)
+    safeguard: Facility access, workstation use/security, device and media controls
+    ra: R
+    blocks: []
+    coverage: '**AWS''s responsibility under the BAA** for everything in-region ([shared responsibility](shared-responsibility.md)).
+      Your offices, laptops, and any local media remain yours'
+- heading: §164.312 — Technical safeguards
+  rows:
+  - citation: 164.312(a)(1)
+    safeguard: Access control
+    ra: R
+    blocks: [network, rds-postgres, s3-phi-bucket, ecs-app, alb, kms, dynamodb, elasticache-valkey,
+      lambda-app, secrets]
+    coverage: 'Technical: tiered routing, no-public-path hardcodes, deny-by-default grants, SG-to-SG
+      ingress, VPC endpoint policies scoped to the account (optional bucket-account scoping on
+      S3), optional named-reader restriction on secrets. Organizational: the grants you write
+      (task-role and function-role policies, human IAM), minimum-necessary in app logic'
+  - citation: 164.312(a)(2)(i)
+    safeguard: Unique user identification
+    ra: R
+    blocks: [ecs-app, baseline]
+    coverage: 'Technical: per-service roles, execution/task split, MFA/root Config rules. Organizational:
+      unique human identities in your IdP'
+  - citation: 164.312(a)(2)(iv)
+    safeguard: Encryption at rest
+    ra: A
+    blocks: [kms, rds-postgres, s3-phi-bucket, backup, baseline, dynamodb, elasticache-valkey,
+      lambda-app, secrets]
+    coverage: 'Technical: CMK encryption hardcoded on every data surface — database, buckets,
+      tables, cache, secrets, function environment, dead-letter queues, vaults; EBS default encryption.
+      Organizational: key governance'
+  - citation: 164.312(b)
+    safeguard: Audit controls
+    ra: R
+    blocks: [baseline, observability, network, rds-postgres, s3-phi-bucket, ecs-app, alb, dynamodb,
+      elasticache-valkey, lambda-app, secrets]
+    coverage: 'Technical: API, flow, connection, access, container, function, and cache logs —
+      encrypted, six-year default retention; ECS Exec session I/O captured when that feature is
+      on; optional object-level S3 data events (baseline''s `enable_s3_data_events` cost flag);
+      tamper alarms on the trail itself. Organizational: reading them; what your app writes into
+      its logs'
+  - citation: 164.312(c)(1)
+    safeguard: Integrity
+    ra: R
+    blocks: [baseline, s3-phi-bucket, rds-postgres, backup, kms, observability, dynamodb, lambda-app]
+    coverage: 'Technical: log file validation, versioning, deletion protections, point-in-time
+      recovery, Object Lock and Vault Lock options (governance by default; Vault Lock compliance
+      mode via `vault_lock_changeable_for_days` is the one that holds against a compromised administrator),
+      key deletion windows and alarms on trail tampering and key deletion, optional Lambda code
+      signing'
+  - citation: 164.312(d)
+    safeguard: Person or entity authentication
+    ra: R
+    blocks: [rds-postgres, ecs-app, baseline, secrets, elasticache-valkey, lambda-app]
+    coverage: 'Technical: managed rotated secrets and rotation scaffolding for the rest, injection
+      without plaintext, IAM authentication for the cache and optionally the database, MFA rules.
+      Organizational: your app''s user authentication; enforcing MFA in your IdP; rotating third-party
+      credentials with their issuers'
+  - citation: 164.312(e)(1), (e)(2)(ii)
+    safeguard: Transmission security; encryption in transit
+    ra: R / A
+    blocks: [alb, rds-postgres, s3-phi-bucket, network, elasticache-valkey]
+    coverage: 'Technical: TLS 1.2+ floor at the edge, rds.force_ssl, TLS required on the cache,
+      TLS-only bucket and queue policies, private AWS-API paths. Organizational/app: client cert
+      verification; the ALB→task hop if your risk analysis demands every-hop TLS (alb README)'
+- heading: §164.314 / §164.316 — Organizational requirements and documentation
+  rows:
+  - citation: 164.314(a)
+    safeguard: Business associate contracts
+    ra: R
+    blocks: []
+    coverage: '**Sign the AWS BAA in AWS Artifact before PHI lands. No code can do this.** Same
+      for every other vendor touching PHI'
+  - citation: 164.316(a), (b)
+    safeguard: Policies; documentation, 6-year retention
+    ra: R
+    blocks: []
+    blocks_note: all (partial)
+    coverage: This repo's citations, ADRs, and mapping tables are documentation *inputs*; the
+      six-year default retention convention mirrors (b)(2)(i). Your policies and their retention
+      are organizational
+readme_exceptions:
+- block: kms
+  citation: 164.312(e)(2)(ii)
+  reason: The kms README lists the logs key that encrypted log delivery uses. The matrix does
+    not count supplying a key as a transmission-security control, so kms stays out of the 164.312(e)
+    row.

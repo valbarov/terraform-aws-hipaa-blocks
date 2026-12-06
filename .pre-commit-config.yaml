@@ -26,3 +26,12 @@ repos:
       - id: trailing-whitespace
       - id: check-merge-conflict
       - id: check-yaml
+  - repo: local
+    hooks:
+      - id: compliance-matrix
+        name: compliance matrix is current and consistent
+        entry: python scripts/compliance_matrix.py --check
+        language: python
+        additional_dependencies: ["pyyaml==6.0.2"]
+        pass_filenames: false
+        files: ^(docs/compliance\.yaml|docs/compliance-matrix\.md|modules/.*/README\.md|scripts/compliance_matrix\.py)$

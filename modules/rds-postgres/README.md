@@ -110,3 +110,4 @@ module "db" {
 | 164.312(c)(1) | Integrity | Required | Deletion protection + mandatory final snapshot; Multi-AZ default | Monitoring for manual snapshot exfiltration (a classic insider path — watch CopyDBSnapshot/ShareDBSnapshot in CloudTrail) |
 | 164.308(a)(7)(ii)(A) | Data backup plan | Required | Automated backups, 7-day validated floor, 30-day default; backups survive instance deletion | Restore testing on a schedule; RPO/RTO definitions |
 | 164.312(b) | Audit controls | Required | Connection/disconnection logs exported, CMK-encrypted, six-year default retention | pgAudit for statement-level audit if required; reviewing the logs |
+| 164.308(a)(7)(ii)(B) | Disaster recovery plan | Required | Multi-AZ synchronous standby by default; subnet group spans at least two AZs | RTO/RPO; failover runbooks; cross-region copies through the backup block (`examples/cross-region-dr`) |

@@ -89,6 +89,20 @@ jobs:
       - run: terraform test
         working-directory: ${{ matrix.dir }}
 
+  # docs/compliance-matrix.md is generated from docs/compliance.yaml. This
+  # fails when the matrix is stale, and when the matrix and a module README's
+  # HIPAA control mapping table disagree about which citations the module
+  # addresses (see scripts/compliance_matrix.py).
+  compliance-matrix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pyyaml==6.0.2
+      - run: python scripts/compliance_matrix.py --check
+
   tflint:
     runs-on: ubuntu-latest
     steps:
