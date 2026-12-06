@@ -44,6 +44,7 @@ jobs:
           - examples/account-baseline
           - examples/minimal-api-db
           - examples/full-stack
+          - examples/doc-intake
     steps:
       - uses: actions/checkout@v4
       - uses: hashicorp/setup-terraform@v3

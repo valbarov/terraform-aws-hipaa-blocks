@@ -1,0 +1,8 @@
+region          = "us-east-1"
+name_prefix     = "myapp"
+vpc_cidr        = "10.40.0.0/16"
+processor_image = "123456789012.dkr.ecr.us-east-1.amazonaws.com/myapp-intake:1.0.0"
+
+# Ephemeral test runs ONLY — never with real PHI. Lets `terraform destroy`
+# tear the stack down cleanly (ADR-0005).
+# test_mode = true
