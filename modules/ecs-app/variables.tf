@@ -92,8 +92,14 @@ variable "target_group_arn" {
   default     = null
 }
 
+variable "ingress_security_group_ids" {
+  description = "Security groups allowed to reach container_port (e.g. [module.alb.alb_security_group_id]). Empty for workers, which accept no inbound traffic at all."
+  type        = list(string)
+  default     = []
+}
+
 variable "ingress_security_group_id" {
-  description = "Security group allowed to reach container_port (the alb block's SG). Null for workers, which accept no inbound traffic at all."
+  description = "Deprecated: use ingress_security_group_ids. Works only when the security group already exists at plan time; an ID created in the same apply (the alb block's) fails with \"Invalid count argument\"."
   type        = string
   default     = null
 }

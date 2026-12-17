@@ -67,8 +67,8 @@ module "app" {
   container_image    = var.container_image
   container_port     = var.container_port
 
-  target_group_arn          = module.alb.target_group_arn
-  ingress_security_group_id = module.alb.alb_security_group_id
+  target_group_arn           = module.alb.target_group_arn
+  ingress_security_group_ids = [module.alb.alb_security_group_id]
 
   secrets = {
     DATABASE_SECRET = module.db.master_user_secret_arn

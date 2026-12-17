@@ -175,3 +175,37 @@ run "exec_on_is_logged_and_encrypted" {
     error_message = "Enabling ECS Exec must grant the task role its SSM messaging permissions, or the feature fails at connect time and looks enabled."
   }
 }
+
+# Regression guard: the edge rule count must come from a list length, which is
+# known at plan time even when the ALB security group is created in the same
+# apply. A "!= null" test on one ID failed every first plan of the examples
+# with "Invalid count argument" (found by the moto smoke test).
+run "edge_ingress_is_one_sg_referenced_rule_per_listed_group" {
+  command = plan
+
+  variables {
+    ingress_security_group_ids = ["sg-00000000000000011"]
+  }
+
+  assert {
+    condition     = length(aws_vpc_security_group_ingress_rule.edge) == 1
+    error_message = "Each listed edge security group gets exactly one ingress rule."
+  }
+
+  assert {
+    condition = alltrue([
+      for r in aws_vpc_security_group_ingress_rule.edge :
+      r.referenced_security_group_id == "sg-00000000000000011" && r.cidr_ipv4 == null && r.from_port == var.container_port
+    ])
+    error_message = "Edge ingress references the edge security group on the container port, never a CIDR range."
+  }
+}
+
+run "workers_accept_no_inbound_traffic" {
+  command = plan
+
+  assert {
+    condition     = length(aws_vpc_security_group_ingress_rule.edge) == 0
+    error_message = "With no edge security group, the service has no ingress rule at all."
+  }
+}

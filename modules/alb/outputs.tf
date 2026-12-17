@@ -14,7 +14,7 @@ output "alb_zone_id" {
 }
 
 output "alb_security_group_id" {
-  description = "Security group of the ALB — wire into ecs-app's ingress_security_group_id."
+  description = "Security group of the ALB — wire into ecs-app's ingress_security_group_ids."
   value       = aws_security_group.alb.id
 }
 

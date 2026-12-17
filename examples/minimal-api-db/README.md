@@ -23,5 +23,5 @@ point DNS at `alb_dns_name`, schedule restore tests, and read the logs you're no
 collecting.
 
 To adapt: delete blocks your shape doesn't need (a worker service needs no `alb` — drop
-it and the `target_group_arn`/`ingress_security_group_id` lines), add blocks it does
+it and the `target_group_arn`/`ingress_security_group_ids` lines), add blocks it does
 (`s3-phi-bucket` for documents — see [full-stack](../full-stack/)).

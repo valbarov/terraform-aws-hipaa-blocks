@@ -88,6 +88,7 @@ module "alb" {
 | health\_check\_path | HTTP path for target health checks. Make sure it needs no auth and touches no PHI. | `string` | `"/health"` | no |
 | tags | Tags merged into every taggable resource. | `map(string)` | `{}` | no |
 | target\_port | Port the target application listens on (ecs-app's container\_port). | `number` | `8080` | no |
+| test\_mode | Ephemeral test stacks ONLY — never production. Turns deletion protection off regardless of enable\_deletion\_protection and sets force\_destroy on the access-log bucket, so `terraform destroy` removes the edge and its 164.312(b) access logs cleanly and unrecoverably (ADR-0005). | `bool` | `false` | no |
 | waf\_log\_retention\_days | Retention for WAF logs (used only when enable\_waf = true). Defaults to six years — the documentation-retention convention (see docs/hipaa-principles.md §3). | `number` | `2192` | no |
 | waf\_logs\_kms\_key\_arn | ARN of the logs-purpose CMK encrypting the WAF log group (used only when enable\_waf = true). Null leaves the group CloudWatch-default encrypted. | `string` | `null` | no |
 
@@ -97,7 +98,7 @@ module "alb" {
 |------|-------------|
 | alb\_arn | ARN of the load balancer. |
 | alb\_dns\_name | DNS name of the load balancer — point your domain's alias record here. |
-| alb\_security\_group\_id | Security group of the ALB — wire into ecs-app's ingress\_security\_group\_id. |
+| alb\_security\_group\_id | Security group of the ALB — wire into ecs-app's ingress\_security\_group\_ids. |
 | alb\_zone\_id | Route 53 zone ID of the load balancer, for alias records. |
 | target\_group\_arn | Target group ARN — wire into ecs-app's target\_group\_arn. |
 | waf\_web\_acl\_arn | ARN of the WAF web ACL, or null when enable\_waf = false. |

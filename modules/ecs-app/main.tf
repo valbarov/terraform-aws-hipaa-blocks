@@ -285,15 +285,27 @@ resource "aws_security_group" "service" {
   tags = merge(var.tags, { Name = "${var.name_prefix}-app" })
 }
 
+# The rule count comes from the length of a list, which Terraform knows at
+# plan time even when the security group IDs inside it are not yet created.
+# A "!= null" test on a single ID is unknown until apply when that SG is
+# created in the same run (the alb block's, in every example), and count
+# refuses unknown values.
+locals {
+  ingress_security_group_ids = concat(
+    var.ingress_security_group_ids,
+    var.ingress_security_group_id != null ? [var.ingress_security_group_id] : [],
+  )
+}
+
 resource "aws_vpc_security_group_ingress_rule" "edge" {
-  count = var.ingress_security_group_id != null ? 1 : 0
+  count = length(local.ingress_security_group_ids)
 
   security_group_id            = aws_security_group.service.id
   description                  = "App port from the edge SG"
   from_port                    = var.container_port
   to_port                      = var.container_port
   ip_protocol                  = "tcp"
-  referenced_security_group_id = var.ingress_security_group_id
+  referenced_security_group_id = local.ingress_security_group_ids[count.index]
 
   tags = merge(var.tags, { Name = "${var.name_prefix}-app" })
 }

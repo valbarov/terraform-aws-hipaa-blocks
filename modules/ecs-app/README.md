@@ -1,7 +1,7 @@
 # ecs-app
 
 An ECS Fargate service shaped for PHI-handling workloads — API and worker alike (omit
-`target_group_arn`/`ingress_security_group_id` for a worker; it then accepts no inbound
+`target_group_arn`/`ingress_security_group_ids` for a worker; it then accepts no inbound
 traffic at all).
 
 - **No nodes**: Fargate means no AMIs, kernels, or SSH — that entire §164.308(a)(5) patch
@@ -37,8 +37,8 @@ module "app" {
   private_subnet_ids = module.network.private_subnet_ids
   container_image    = "123456789012.dkr.ecr.us-east-1.amazonaws.com/myapp:1.4.2"
 
-  target_group_arn          = module.alb.target_group_arn
-  ingress_security_group_id = module.alb.alb_security_group_id
+  target_group_arn           = module.alb.target_group_arn
+  ingress_security_group_ids = [module.alb.alb_security_group_id]
 
   secrets = {
     DATABASE_SECRET = module.db.master_user_secret_arn
@@ -67,6 +67,7 @@ module "app" {
 | Name | Type |
 |------|------|
 | [aws_cloudwatch_log_group.app](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/cloudwatch_log_group) | resource |
+| [aws_cloudwatch_log_group.container_insights](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/cloudwatch_log_group) | resource |
 | [aws_cloudwatch_log_group.exec](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/cloudwatch_log_group) | resource |
 | [aws_ecs_cluster.this](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/ecs_cluster) | resource |
 | [aws_ecs_service.this](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/ecs_service) | resource |
@@ -97,7 +98,8 @@ module "app" {
 | desired\_count | Number of task replicas. The floor of 2 keeps the service alive through single-AZ impairment and deployments. | `number` | `2` | no |
 | enable\_execute\_command | Allow `aws ecs execute-command` shells into tasks. Off by default: an interactive shell in a PHI-handling container is an access event. When enabled, this block records it — session I/O goes to a CMK-encrypted log group (/ecs/<name\_prefix>/exec) and the session channel is encrypted under the same key — and grants the task role the SSM messaging permissions the feature needs. What remains yours: deciding who may use it (an IAM condition on ecs:ExecuteCommand) and reading the sessions. | `bool` | `false` | no |
 | environment | Plain environment variables (name => value). NEVER put secrets here — env vars appear in DescribeTaskDefinition output and console; use `secrets` instead. | `map(string)` | `{}` | no |
-| ingress\_security\_group\_id | Security group allowed to reach container\_port (the alb block's SG). Null for workers, which accept no inbound traffic at all. | `string` | `null` | no |
+| ingress\_security\_group\_id | Deprecated: use ingress\_security\_group\_ids. Works only when the security group already exists at plan time; an ID created in the same apply (the alb block's) fails with "Invalid count argument". | `string` | `null` | no |
+| ingress\_security\_group\_ids | Security groups allowed to reach container\_port (e.g. [module.alb.alb\_security\_group\_id]). Empty for workers, which accept no inbound traffic at all. | `list(string)` | `[]` | no |
 | log\_retention\_days | Retention for container logs. Defaults to six years — the documentation-retention convention (see docs/hipaa-principles.md §3). | `number` | `2192` | no |
 | memory | Task memory in MiB (must pair with a valid Fargate CPU size). | `number` | `1024` | no |
 | read\_only\_root\_filesystem | Mount the container root filesystem read-only. Strong hardening default; disable only if the app must write outside a mounted volume, and prefer fixing the app. | `bool` | `true` | no |
