@@ -81,6 +81,7 @@ module "documents" {
 | object\_lock\_enabled | Enable S3 Object Lock (governance mode default retention). WORM protection for records that must be immutable — e.g. designated record sets under legal hold. Only settable at bucket creation. | `bool` | `false` | no |
 | object\_lock\_retention\_days | Default Object Lock retention period (governance mode), when object\_lock\_enabled = true. | `number` | `2192` | no |
 | tags | Tags merged into every taggable resource. | `map(string)` | `{}` | no |
+| test\_mode | Ephemeral test stacks ONLY — never with real PHI. Sets force\_destroy on both buckets so `terraform destroy` empties them (all versions and delete markers) and removes them cleanly. In exchange destroy erases every object and its version history unrecoverably (ADR-0005). Incompatible with object\_lock\_enabled: locked objects cannot be force-destroyed. | `bool` | `false` | no |
 | transition\_to\_ia\_days | Days before current objects transition to STANDARD\_IA storage. Set 0 to disable the transition. | `number` | `90` | no |
 | versioning\_enabled | Keep noncurrent object versions (164.312(c)(1) integrity — recover from improper alteration or deletion). Exposed only because versioning plus high object churn has real cost; disabling it moves the integrity burden to your documented backup strategy. Note that AWS Backup requires versioning for S3, so setting this false also removes the bucket from the backup block's vault coverage even though it stays tagged backup=true. | `bool` | `true` | no |
 

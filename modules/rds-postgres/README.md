@@ -85,6 +85,7 @@ module "db" {
 | max\_allocated\_storage | Storage autoscaling ceiling in GiB. A full disk is an availability incident (164.308(a)(7)); autoscaling headroom is the cheap insurance. | `number` | `200` | no |
 | multi\_az | Synchronous standby in a second AZ. The default is true because 164.308(a)(7)(ii) contingency expects it of production PHI; setting false for a dev/staging instance is a legitimate, documentable saving. | `bool` | `true` | no |
 | tags | Tags merged into every taggable resource. Note: the instance is tagged backup=true so the backup block's tag-based selection picks it up. | `map(string)` | `{}` | no |
+| test\_mode | Ephemeral test stacks ONLY — never with real PHI. Inverts the deliberate destroy friction (deletion protection off, no final snapshot, automated backups deleted with the instance) so `terraform destroy` removes everything cleanly. In exchange the instance has NO recovery path after deletion, which is why this is one loudly named flag rather than three separate toggles (ADR-0005). | `bool` | `false` | no |
 
 ## Outputs
 

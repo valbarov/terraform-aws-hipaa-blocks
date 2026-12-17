@@ -107,6 +107,7 @@ module "baseline" {
 | enable\_security\_hub | Enable Security Hub with the AWS Foundational Security Best Practices standard. Disable only if already enabled by an organization admin. | `bool` | `true` | no |
 | iam\_password\_max\_age\_days | Maximum IAM user password age. Floor of 1; NIST 800-63B has moved away from forced rotation, so long values with strong length requirements are defensible — document your choice. | `number` | `90` | no |
 | tags | Tags merged into every taggable resource. | `map(string)` | `{}` | no |
+| test\_mode | Ephemeral test stacks ONLY — never on a production account. Sets force\_destroy on the audit bucket so `terraform destroy` removes the trail's and Config's delivered objects with it. In exchange destroy erases the account's 164.312(b) audit trail unrecoverably (ADR-0005). | `bool` | `false` | no |
 
 ## Outputs
 
