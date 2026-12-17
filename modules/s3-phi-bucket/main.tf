@@ -187,6 +187,13 @@ resource "aws_s3_bucket_logging" "this" {
 
   target_bucket = aws_s3_bucket.access_logs.id
   target_prefix = "${local.bucket_name}/"
+
+  # S3 checks at PutBucketLogging that the target bucket lets the logging
+  # service write. With ACLs disabled that grant is the target's bucket
+  # policy, so the policy has to exist first; without this ordering the two
+  # are created in parallel and logging setup can fail with
+  # InvalidTargetBucketForLogging. Found by the moto smoke test.
+  depends_on = [aws_s3_bucket_policy.access_logs]
 }
 
 resource "aws_s3_bucket_lifecycle_configuration" "this" {
