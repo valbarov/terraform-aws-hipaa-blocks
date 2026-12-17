@@ -1,0 +1,45 @@
+# Written as moto_override.tf into the throwaway copy of an example that
+# tests/moto/smoke.py makes (examples/.moto-<name>, gitignored). Terraform
+# merges it into the example's own provider "aws" block, so every AWS call
+# goes to the local moto server instead of AWS. The region stays the
+# example's own; smoke.py adds a copy for each aliased provider.
+
+provider "aws" {
+  access_key                  = "test"
+  secret_key                  = "test"
+  skip_credentials_validation = true
+  skip_requesting_account_id  = true
+  skip_metadata_api_check     = true
+  skip_region_validation      = true
+  s3_use_path_style           = true
+  max_retries                 = 2 # fail fast on actions moto has not implemented
+
+  endpoints {
+    acm            = "http://localhost:5000"
+    backup         = "http://localhost:5000"
+    cloudtrail     = "http://localhost:5000"
+    cloudwatch     = "http://localhost:5000"
+    configservice  = "http://localhost:5000"
+    dynamodb       = "http://localhost:5000"
+    ec2            = "http://localhost:5000"
+    ecs            = "http://localhost:5000"
+    elasticache    = "http://localhost:5000"
+    elbv2          = "http://localhost:5000"
+    events         = "http://localhost:5000"
+    guardduty      = "http://localhost:5000"
+    iam            = "http://localhost:5000"
+    kms            = "http://localhost:5000"
+    lambda         = "http://localhost:5000"
+    logs           = "http://localhost:5000"
+    rds            = "http://localhost:5000"
+    s3             = "http://localhost:5000"
+    s3control      = "http://localhost:5000"
+    secretsmanager = "http://localhost:5000"
+    securityhub    = "http://localhost:5000"
+    sns            = "http://localhost:5000"
+    sqs            = "http://localhost:5000"
+    ssm            = "http://localhost:5000"
+    sts            = "http://localhost:5000"
+    wafv2          = "http://localhost:5000"
+  }
+}

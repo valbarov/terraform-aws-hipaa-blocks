@@ -140,6 +140,19 @@ it collides with anything already living in the account.
 Every block also carries offline invariant tests pinning its hardcoded controls — run
 them with `terraform test` inside any `modules/*` directory; no credentials needed.
 
+Every example is also applied and destroyed in CI against a local
+[moto](https://github.com/getmoto/moto) server, which catches ordering, plan-time, and
+teardown bugs without an AWS account. moto does not enforce IAM or KMS key policies, so a
+pass does not prove AWS would accept the stack. The few resources moto cannot handle are
+listed with the reason in [`tests/moto/unsupported.txt`](tests/moto/unsupported.txt). To
+run it locally:
+
+```sh
+pip install "moto[server]==5.2.6"
+MOTO_IAM_LOAD_MANAGED_POLICIES=true moto_server -p 5000 &
+python tests/moto/smoke.py examples/doc-intake -var test_mode=true -var processor_image=123456789012.dkr.ecr.us-east-1.amazonaws.com/intake:1
+```
+
 ## Requirements
 
 - Terraform >= 1.9

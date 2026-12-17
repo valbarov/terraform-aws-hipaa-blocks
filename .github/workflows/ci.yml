@@ -10,7 +10,7 @@ permissions:
 
 # No AWS credentials anywhere in this workflow: validation runs offline against
 # provider schemas, which is also why examples avoid auth-requiring data sources
-# at validate time.
+# at validate time, and the smoke-moto job talks only to a local moto server.
 
 jobs:
   fmt:
@@ -102,6 +102,49 @@ jobs:
           python-version: "3.12"
       - run: pip install pyyaml==6.0.2
       - run: python scripts/compliance_matrix.py --check
+
+  # Applies and destroys each example against a local moto server (no AWS
+  # account): catches dependency-ordering, plan-time-unknown, and teardown
+  # bugs that validate and the offline invariant tests cannot see. moto does
+  # not enforce IAM or KMS key policies, so a pass is not proof AWS would
+  # accept the stack. Gaps are listed in tests/moto/unsupported.txt.
+  smoke-moto:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - example: examples/account-baseline
+            args: -var test_mode=true
+          - example: examples/minimal-api-db
+            args: -var test_mode=true -var container_image=123456789012.dkr.ecr.us-east-1.amazonaws.com/app:1
+          - example: examples/full-stack
+            args: -var test_mode=true -var container_image=123456789012.dkr.ecr.us-east-1.amazonaws.com/app:1
+          - example: examples/doc-intake
+            args: -var test_mode=true -var processor_image=123456789012.dkr.ecr.us-east-1.amazonaws.com/intake:1
+          - example: examples/cross-region-dr
+            args: -var test_mode=true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.13.0"
+          terraform_wrapper: false # the wrapper adds lines to `terraform show -json` output
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      # Pinned for the same reason as checkov: a moto release can change what
+      # it implements, and unsupported.txt is written against this version.
+      - run: pip install "moto[server]==5.2.6"
+      - name: Start moto
+        run: |
+          MOTO_IAM_LOAD_MANAGED_POLICIES=true nohup moto_server -p 5000 > moto.log 2>&1 &
+          for i in $(seq 30); do curl -sf -o /dev/null http://localhost:5000/moto-api/ && exit 0; sleep 1; done
+          cat moto.log; exit 1
+      - run: python tests/moto/smoke.py ${{ matrix.example }} ${{ matrix.args }}
+      - if: failure()
+        run: tail -n 200 moto.log
 
   tflint:
     runs-on: ubuntu-latest

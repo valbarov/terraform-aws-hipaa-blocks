@@ -6,6 +6,26 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 
 ## [Unreleased]
 
+### Added
+- moto smoke test: `tests/moto/smoke.py` applies and destroys an example against a
+  local moto server (no AWS account), skipping only the resources listed with a reason
+  in `tests/moto/unsupported.txt`. CI runs it for every example (`smoke-moto` job).
+- `ecs-app`: `ingress_security_group_ids` (list) replaces `ingress_security_group_id`.
+
+### Fixed
+- `ecs-app`: wiring `ingress_security_group_id = module.alb.alb_security_group_id` failed
+  the first plan of a new stack with "Invalid count argument", because the ALB security
+  group did not exist yet. This hit `minimal-api-db` and `full-stack`. Use
+  `ingress_security_group_ids = [module.alb.alb_security_group_id]`; the old input
+  still works for a security group that already exists, and is deprecated.
+- `backup`, `secrets`: `alert_topic_arn` from the `observability` block, and a `secrets`
+  `rotation_lambda_arn` from the `lambda-app` block, failed the same way when created
+  in the same apply. The `observability` and `lambda-app` outputs are now known to be
+  non-null at plan time.
+- `s3-phi-bucket`: server access logging is configured only after the log bucket's
+  policy exists. Created in parallel, PutBucketLogging could fail with
+  InvalidTargetBucketForLogging.
+
 ## [0.5.0] - 2026-12-06
 
 ### Added

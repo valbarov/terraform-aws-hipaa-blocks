@@ -28,3 +28,6 @@ terraform.rc
 *.swp
 Thumbs.db
 .DS_Store
+
+# moto smoke-test working copies (tests/moto/smoke.py)
+.moto-*/

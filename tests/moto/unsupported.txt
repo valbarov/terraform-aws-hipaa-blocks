@@ -1,0 +1,15 @@
+# Gaps in moto (the version pinned in CI) that tests/moto/smoke.py works
+# around. Each line: a kind, an address pattern (fnmatch syntax), and why.
+#
+#   skip             not created at all (left out with -target, together with
+#                    anything that depends on it - list those too)
+#   keep-on-destroy  created, then removed from state before the destroy
+#
+# When a moto upgrade closes a gap, delete its line.
+
+skip            module.*.aws_backup_selection.*                  # CreateBackupSelection not implemented
+skip            module.*.aws_cloudtrail.this                     # moto routes CloudTrail on the old X-Amz-Target prefix; the provider's SDK sends CloudTrail_20131101.* and gets a 404
+skip            module.*.aws_securityhub_account.this*           # UpdateSecurityHubConfiguration (PATCH /accounts) not implemented
+skip            module.*.aws_securityhub_standards_subscription.* # depends on aws_securityhub_account
+skip            module.*.aws_s3_account_public_access_block.this # S3 Control puts the account ID in the host name (<account>.localhost), which does not resolve
+keep-on-destroy module.*.aws_backup_vault.this                   # force_destroy (test_mode) calls ListRecoveryPointsByBackupVault, not implemented
