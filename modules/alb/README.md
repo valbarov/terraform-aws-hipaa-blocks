@@ -24,7 +24,7 @@ image that infrastructure cannot meet for it.
 ```hcl
 module "alb" {
   source            = "valbarov/hipaa-blocks/aws//modules/alb"
-  version           = "0.5.0"
+  version           = "0.5.1"
   name_prefix       = "myapp"
   vpc_id            = module.network.vpc_id
   vpc_cidr          = module.network.vpc_cidr

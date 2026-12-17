@@ -31,7 +31,7 @@ buckets may need carve-outs of their own.
 ```hcl
 module "network" {
   source                = "valbarov/hipaa-blocks/aws//modules/network"
-  version               = "0.5.0"
+  version               = "0.5.1"
   name_prefix           = "myapp"
   vpc_cidr              = "10.20.0.0/16"
   az_count              = 2

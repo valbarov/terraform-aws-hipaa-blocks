@@ -24,7 +24,7 @@ minimum necessary is your call to make, per object prefix if warranted.
 ```hcl
 module "documents" {
   source         = "valbarov/hipaa-blocks/aws//modules/s3-phi-bucket"
-  version        = "0.5.0"
+  version        = "0.5.1"
   name_prefix    = "myapp"
   bucket_purpose = "documents"
   kms_key_arn    = module.kms.key_arns["data"]

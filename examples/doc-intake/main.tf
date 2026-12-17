@@ -25,7 +25,7 @@ provider "aws" {
 # In-repo examples use relative sources so they validate offline; in your
 # copy, pin instead:
 #   source = "valbarov/hipaa-blocks/aws//modules/kms"
-#   version = "0.5.0"
+#   version = "0.5.1"
 
 locals {
   upload_prefix = "uploads/"

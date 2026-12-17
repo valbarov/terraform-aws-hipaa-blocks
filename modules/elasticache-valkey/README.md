@@ -27,7 +27,7 @@ password or the no-password mode this block exists to avoid.
 ```hcl
 module "cache" {
   source                     = "valbarov/hipaa-blocks/aws//modules/elasticache-valkey"
-  version                    = "0.5.0"
+  version                    = "0.5.1"
   name_prefix                = "myapp"
   vpc_id                     = module.network.vpc_id
   data_subnet_ids            = module.network.data_subnet_ids

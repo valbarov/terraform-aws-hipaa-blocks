@@ -29,7 +29,7 @@ Use this block for event-driven and short work.
 ```hcl
 module "processor" {
   source             = "valbarov/hipaa-blocks/aws//modules/lambda-app"
-  version            = "0.5.0"
+  version            = "0.5.1"
   name_prefix        = "myapp"
   function_purpose   = "intake"
   vpc_id             = module.network.vpc_id

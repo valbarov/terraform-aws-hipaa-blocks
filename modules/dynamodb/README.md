@@ -24,7 +24,7 @@ traffic stays on the AWS backbone and works without NAT.
 ```hcl
 module "table" {
   source        = "valbarov/hipaa-blocks/aws//modules/dynamodb"
-  version       = "0.5.0"
+  version       = "0.5.1"
   name_prefix   = "myapp"
   table_purpose = "documents"
   kms_key_arn   = module.kms.key_arns["data"]

@@ -32,7 +32,7 @@ Secrets Manager secret that RDS generates and rotates. Use this block for everyt
 ```hcl
 module "secrets" {
   source      = "valbarov/hipaa-blocks/aws//modules/secrets"
-  version     = "0.5.0"
+  version     = "0.5.1"
   name_prefix = "myapp"
   kms_key_arn = module.kms.key_arns["data"]
 

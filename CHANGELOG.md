@@ -6,6 +6,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-12-16
+
 ### Added
 - moto smoke test: `tests/moto/smoke.py` applies and destroys an example against a
   local moto server (no AWS account), skipping only the resources listed with a reason
