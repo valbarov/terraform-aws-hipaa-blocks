@@ -5,7 +5,10 @@ output "function_name" {
 
 output "function_arn" {
   description = "ARN of the function — e.g. a secrets block's rotation_lambda_arn, or the target of an S3 notification or event source mapping."
-  value       = aws_lambda_function.this.arn
+  # format() marks the value as known to be non-null even before apply, so
+  # a block that gates count on "this input != null" (backup, secrets) can
+  # plan when the topic/function is created in the same apply.
+  value = format("%s", aws_lambda_function.this.arn)
 }
 
 output "invoke_arn" {

@@ -1,6 +1,9 @@
 output "sns_topic_arn" {
   description = "The security alert topic — subscribe your paging/chat integrations here."
-  value       = aws_sns_topic.alerts.arn
+  # format() marks the value as known to be non-null even before apply, so
+  # a block that gates count on "this input != null" (backup, secrets) can
+  # plan when the topic/function is created in the same apply.
+  value = format("%s", aws_sns_topic.alerts.arn)
 }
 
 output "trail_log_group_arn" {
